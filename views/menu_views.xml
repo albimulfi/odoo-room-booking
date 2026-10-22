@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_room_booking_root" name="Reservasi Ruangan" sequence="45"
+              groups="room_booking.group_room_booking_user"/>
+
+    <menuitem id="menu_room_booking_booking" name="Booking" parent="menu_room_booking_root"
+              action="room_booking_action" sequence="10"/>
+
+    <menuitem id="menu_room_booking_pending" name="Perlu Persetujuan" parent="menu_room_booking_root"
+              action="room_booking_pending_action" sequence="20"
+              groups="room_booking.group_room_booking_approver"/>
+
+    <menuitem id="menu_room_booking_rooms" name="Ruangan &amp; Fasilitas" parent="menu_room_booking_root"
+              action="room_room_action" sequence="30"/>
+
+    <menuitem id="menu_room_booking_config" name="Konfigurasi" parent="menu_room_booking_root"
+              sequence="90" groups="room_booking.group_room_booking_manager"/>
+
+    <menuitem id="menu_room_booking_facility_tag" name="Tag Fasilitas" parent="menu_room_booking_config"
+              action="room_facility_tag_action" sequence="10"/>
+</odoo>

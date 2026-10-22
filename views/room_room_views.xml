@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="room_room_view_tree" model="ir.ui.view">
+        <field name="name">room.room.tree</field>
+        <field name="model">room.room</field>
+        <field name="arch" type="xml">
+            <tree string="Ruangan / Fasilitas">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="room_type"/>
+                <field name="capacity"/>
+                <field name="location"/>
+                <field name="facility_tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="room_room_view_form" model="ir.ui.view">
+        <field name="name">room.room.form</field>
+        <field name="model">room.room</field>
+        <field name="arch" type="xml">
+            <form string="Ruangan / Fasilitas">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_bookings" type="object" class="oe_stat_button" icon="fa-calendar">
+                            <field name="booking_count" widget="statinfo" string="Booking"/>
+                        </button>
+                    </div>
+                    <field name="active" invisible="1"/>
+                    <widget name="web_ribbon" title="Diarsipkan" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="image_1920" widget="image" class="oe_avatar"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="mis. Ruang Rapat A"/></h1>
+                    </div>
+                    <group>
+                        <group string="Informasi Umum">
+                            <field name="code"/>
+                            <field name="room_type"/>
+                            <field name="capacity"/>
+                            <field name="location"/>
+                        </group>
+                        <group string="Jam Operasional">
+                            <field name="opening_hour" widget="float_time"/>
+                            <field name="closing_hour" widget="float_time"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <group string="Fasilitas">
+                        <field name="facility_tag_ids" widget="many2many_tags" options="{'color_field': 'color'}" nolabel="1"/>
+                    </group>
+                    <notebook>
+                        <page string="Keterangan" name="description">
+                            <field name="description" placeholder="Catatan tambahan tentang ruangan/fasilitas..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="room_room_view_kanban" model="ir.ui.view">
+        <field name="name">room.room.kanban</field>
+        <field name="model">room.room</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <field name="id"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="room_type"/>
+                <field name="capacity"/>
+                <field name="location"/>
+                <field name="facility_tag_ids"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click d-flex">
+                            <div class="o_kanban_image me-3">
+                                <img t-att-src="kanban_image('room.room', 'image_128', record.id.raw_value)"
+                                     alt="Foto ruangan" class="o_image_64_contain"/>
+                            </div>
+                            <div class="oe_kanban_details">
+                                <strong class="o_kanban_record_title"><field name="name"/></strong>
+                                <div class="text-muted"><field name="code"/> · <field name="room_type"/></div>
+                                <div>Kapasitas: <field name="capacity"/> · <field name="location"/></div>
+                                <div><field name="facility_tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/></div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="room_room_view_search" model="ir.ui.view">
+        <field name="name">room.room.search</field>
+        <field name="model">room.room</field>
+        <field name="arch" type="xml">
+            <search string="Cari Ruangan">
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('code', 'ilike', self)]" string="Nama / Kode"/>
+                <field name="room_type"/>
+                <field name="facility_tag_ids"/>
+                <filter name="filter_archived" string="Diarsipkan" domain="[('active', '=', False)]"/>
+                <group expand="0" string="Kelompokkan">
+                    <filter name="group_type" string="Tipe" context="{'group_by': 'room_type'}"/>
+                    <filter name="group_location" string="Lokasi" context="{'group_by': 'location'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="room_room_action" model="ir.actions.act_window">
+        <field name="name">Ruangan &amp; Fasilitas</field>
+        <field name="res_model">room.room</field>
+        <field name="view_mode">kanban,tree,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Belum ada ruangan atau fasilitas</p>
+            <p>Tambahkan ruangan rapat, aula, kendaraan, atau peralatan yang dapat dipesan.</p>
+        </field>
+    </record>
+
+    <record id="room_facility_tag_view_tree" model="ir.ui.view">
+        <field name="name">room.facility.tag.tree</field>
+        <field name="model">room.facility.tag</field>
+        <field name="arch" type="xml">
+            <tree string="Tag Fasilitas" editable="bottom">
+                <field name="name"/>
+                <field name="color" widget="color_picker"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="room_facility_tag_action" model="ir.actions.act_window">
+        <field name="name">Tag Fasilitas</field>
+        <field name="res_model">room.facility.tag</field>
+        <field name="view_mode">tree</field>
+    </record>
+</odoo>

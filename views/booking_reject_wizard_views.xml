@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="room_booking_reject_wizard_view_form" model="ir.ui.view">
+        <field name="name">room.booking.reject.wizard.form</field>
+        <field name="model">room.booking.reject.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Tolak Booking">
+                <group>
+                    <field name="booking_id"/>
+                    <field name="reason" placeholder="Jelaskan alasan penolakan..."/>
+                </group>
+                <footer>
+                    <button name="action_confirm" string="Tolak Booking" type="object" class="btn-primary"/>
+                    <button string="Batal" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
