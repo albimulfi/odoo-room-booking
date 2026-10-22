@@ -1,0 +1,19 @@
+# Alur proses reservasi ruangan kampus
+
+## Peran
+- **Pemohon:** mahasiswa, dosen, atau staf; dapat mengatasnamakan organisasi atau unit.
+- **Pengelola ruangan:** petugas sarana prasarana atau kepala lab yang berwenang menyetujui ruangan tertentu.
+- **Admin fasilitas:** mengelola data ruangan, organisasi, dan dapat memproses semua ruangan.
+- **Manajemen:** membaca laporan penggunaan ruangan.
+
+## Alur
+1. Pemohon mencari ruangan kosong sesuai waktu, jumlah peserta, dan fasilitas.
+2. Pemohon membuat booking: kategori keperluan, nama kegiatan, organisasi (jika ada), dan jumlah peserta.
+3. Saat diajukan, sistem memeriksa aturan otomatis: bentrok, kapasitas, jam operasional, dan riwayat tidak hadir.
+4. Pengelola ruangan menerima tugas, lalu menyetujui atau menolak (dengan alasan). Ruangan tanpa pengelola dapat diproses Approver mana pun.
+5. Hari-H, pemohon check-in. Jika 15 menit setelah mulai tidak check-in, status menjadi Tidak Hadir dan slot dilepas.
+6. Kehadiran peserta dicatat.
+7. Seluruh data masuk laporan.
+
+## Belum diputuskan
+Apakah jadwal kuliah reguler juga memakai ruangan yang sama. Jika ya, diperlukan fitur menutup ruangan pada jam kuliah.
