@@ -1,0 +1,8 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_room_room_user,room.room.user,model_room_room,group_room_booking_user,1,0,0,0
+access_room_room_manager,room.room.manager,model_room_room,group_room_booking_manager,1,1,1,1
+access_room_facility_tag_user,room.facility.tag.user,model_room_facility_tag,group_room_booking_user,1,0,0,0
+access_room_facility_tag_manager,room.facility.tag.manager,model_room_facility_tag,group_room_booking_manager,1,1,1,1
+access_room_booking_user,room.booking.user,model_room_booking,group_room_booking_user,1,1,1,1
+access_room_booking_approver,room.booking.approver,model_room_booking,group_room_booking_approver,1,1,1,1
+access_room_booking_reject_wizard_approver,room.booking.reject.wizard.approver,model_room_booking_reject_wizard,group_room_booking_approver,1,1,1,1
