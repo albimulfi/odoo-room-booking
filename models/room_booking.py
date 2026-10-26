@@ -1,0 +1,394 @@
+from datetime import timedelta
+
+from odoo import _, api, fields, models
+from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.tools import plaintext2html
+
+ACTIVE_STATES = ('submitted', 'approved')
+CHECKIN_EARLY_MINUTES = 15
+DT_FORMAT = '%d/%m/%Y %H:%M'
+PURPOSE_TYPES = [
+    ('lecture', 'Perkuliahan / Kuliah Pengganti'),
+    ('exam', 'Ujian / Sidang'),
+    ('seminar', 'Seminar / Workshop'),
+    ('meeting', 'Rapat'),
+    ('student_activity', 'Kegiatan Organisasi Mahasiswa'),
+    ('other', 'Lainnya'),
+]
+
+
+class RoomBooking(models.Model):
+    _name = 'room.booking'
+    _description = 'Booking Ruangan / Fasilitas'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _order = 'start_datetime desc, id desc'
+
+    name = fields.Char(string='Nomor', default='New', readonly=True, copy=False)
+    room_id = fields.Many2one(
+        'room.room', string='Ruangan / Fasilitas', required=True,
+        ondelete='restrict', index=True, tracking=True)
+    user_id = fields.Many2one(
+        'res.users', string='Pemohon', required=True, default=lambda self: self.env.user,
+        index=True, tracking=True)
+    start_datetime = fields.Datetime(string='Mulai', required=True, tracking=True, index=True)
+    end_datetime = fields.Datetime(string='Selesai', required=True, tracking=True, index=True)
+    duration = fields.Float(string='Durasi (jam)', compute='_compute_duration')
+    purpose = fields.Char(string='Nama Kegiatan', required=True)
+    attendees = fields.Integer(string='Jumlah Peserta', default=1, required=True)
+    notes = fields.Text(string='Catatan')
+    room_capacity = fields.Integer(string='Kapasitas Ruangan', related='room_id.capacity')
+    purpose_type = fields.Selection(
+        PURPOSE_TYPES, string='Kategori Keperluan', required=True, default='other', tracking=True)
+    organization_id = fields.Many2one(
+        'room.organization', string='Organisasi / Unit', tracking=True, ondelete='restrict')
+    requester_role = fields.Selection(
+        related='user_id.room_campus_role', string='Jenis Pemohon', store=True)
+    requester_number = fields.Char(related='user_id.room_campus_number', string='NIM / NIP')
+    can_approve = fields.Boolean(compute='_compute_can_approve')
+    state = fields.Selection([
+        ('draft', 'Draft'),
+        ('submitted', 'Diajukan'),
+        ('approved', 'Disetujui'),
+        ('rejected', 'Ditolak'),
+        ('done', 'Selesai'),
+        ('no_show', 'Tidak Hadir'),
+        ('cancelled', 'Dibatalkan'),
+    ], string='Status', default='draft', required=True, copy=False, tracking=True, index=True)
+    approver_id = fields.Many2one('res.users', string='Diproses oleh', readonly=True, copy=False)
+    reject_reason = fields.Text(string='Alasan Penolakan', readonly=True, copy=False)
+    check_in_datetime = fields.Datetime(string='Waktu Check-in', readonly=True, copy=False, tracking=True)
+    submitted_datetime = fields.Datetime(string='Waktu Diajukan', readonly=True, copy=False)
+    reminder_sent = fields.Boolean(string='Pengingat Terkirim', default=False, copy=False)
+    company_id = fields.Many2one('res.company', string='Perusahaan', default=lambda self: self.env.company)
+
+    _sql_constraints = [
+        ('attendees_positive', 'CHECK(attendees > 0)',
+         'Jumlah peserta harus lebih dari 0.'),
+    ]
+
+    # ------------------------------------------------------------------
+    # Helper
+    # ------------------------------------------------------------------
+    @api.model
+    def _get_param_int(self, key, default):
+        """Baca parameter sistem 'room_booking.<key>' (Settings > Technical > System Parameters)."""
+        value = self.env['ir.config_parameter'].sudo().get_param('room_booking.%s' % key)
+        try:
+            return int(value) if value else default
+        except ValueError:
+            return default
+
+    def _fmt_dt(self, dt):
+        """Format datetime UTC ke zona waktu user."""
+        self.ensure_one()
+        return fields.Datetime.context_timestamp(self, dt).strftime(DT_FORMAT)
+
+    # ------------------------------------------------------------------
+    # Compute
+    # ------------------------------------------------------------------
+    @api.depends('start_datetime', 'end_datetime')
+    def _compute_duration(self):
+        for rec in self:
+            if rec.start_datetime and rec.end_datetime:
+                rec.duration = (rec.end_datetime - rec.start_datetime).total_seconds() / 3600.0
+            else:
+                rec.duration = 0.0
+
+    @api.depends('name', 'room_id.name')
+    def _compute_display_name(self):
+        for rec in self:
+            rec.display_name = '%s - %s' % (rec.name, rec.room_id.name) if rec.room_id else rec.name
+
+    @api.depends('room_id.manager_ids')
+    @api.depends_context('uid')
+    def _compute_can_approve(self):
+        for rec in self:
+            rec.can_approve = rec._can_approve()
+
+    # ------------------------------------------------------------------
+    # Constraints (aturan bisnis)
+    # ------------------------------------------------------------------
+    @api.constrains('start_datetime', 'end_datetime')
+    def _check_dates(self):
+        for rec in self:
+            if rec.start_datetime and rec.end_datetime and rec.end_datetime <= rec.start_datetime:
+                raise ValidationError(_("Waktu selesai harus setelah waktu mulai."))
+
+    @api.constrains('attendees', 'room_id')
+    def _check_capacity(self):
+        for rec in self:
+            if rec.room_id and rec.attendees > rec.room_id.capacity:
+                raise ValidationError(
+                    _("Jumlah peserta (%(n)s) melebihi kapasitas %(room)s (%(cap)s).") % {
+                        'n': rec.attendees, 'room': rec.room_id.name, 'cap': rec.room_id.capacity})
+
+    @api.constrains('room_id', 'start_datetime', 'end_datetime')
+    def _check_operating_hours(self):
+        for rec in self:
+            if not (rec.room_id and rec.start_datetime and rec.end_datetime):
+                continue
+            start = fields.Datetime.context_timestamp(rec, rec.start_datetime)
+            end = fields.Datetime.context_timestamp(rec, rec.end_datetime)
+            if start.date() != end.date():
+                raise ValidationError(_("Booking harus dimulai dan selesai pada hari yang sama."))
+            start_h = start.hour + start.minute / 60.0
+            end_h = end.hour + end.minute / 60.0
+            if start_h < rec.room_id.opening_hour or end_h > rec.room_id.closing_hour:
+                raise ValidationError(
+                    _("Booking %(s)s - %(e)s di luar jam operasional %(room)s (%(o)s - %(c)s).") % {
+                        's': start.strftime('%H:%M'),
+                        'e': end.strftime('%H:%M'),
+                        'room': rec.room_id.name,
+                        'o': '%02d:%02d' % divmod(round(rec.room_id.opening_hour * 60), 60),
+                        'c': '%02d:%02d' % divmod(round(rec.room_id.closing_hour * 60), 60)})
+
+    @api.constrains('room_id', 'start_datetime', 'end_datetime', 'state')
+    def _check_overlap(self):
+        """Tidak boleh ada dua booking aktif (Diajukan/Disetujui) yang tumpang tindih
+        pada ruangan yang sama. Pakai sudo() agar booking milik user lain tetap terdeteksi
+        walaupun record rule membatasi pandangan user."""
+        for rec in self:
+            if rec.state not in ACTIVE_STATES or not (rec.room_id and rec.start_datetime and rec.end_datetime):
+                continue
+            conflict = self.sudo().search([
+                ('id', '!=', rec.id),
+                ('room_id', '=', rec.room_id.id),
+                ('state', 'in', ACTIVE_STATES),
+                ('start_datetime', '<', rec.end_datetime),
+                ('end_datetime', '>', rec.start_datetime),
+            ], limit=1)
+            if conflict:
+                raise ValidationError(
+                    _("%(room)s sudah dipesan pada waktu tersebut (%(ref)s). Silakan pilih waktu lain.") % {
+                        'room': rec.room_id.name, 'ref': conflict.name})
+
+    def _check_no_show_limit(self):
+        """Pemohon yang terlalu sering tidak hadir tidak boleh mengajukan booking baru."""
+        self.ensure_one()
+        limit = self._get_param_int('max_no_show', 3)
+        if limit <= 0:
+            return
+        since = fields.Datetime.now() - timedelta(days=30)
+        count = self.sudo().search_count([
+            ('user_id', '=', self.user_id.id),
+            ('state', '=', 'no_show'),
+            ('start_datetime', '>=', since),
+        ])
+        if count >= limit:
+            raise ValidationError(
+                _("%(user)s tercatat tidak hadir %(n)s kali dalam 30 hari terakhir (batas %(limit)s). "
+                  "Pengajuan booking baru ditahan, silakan hubungi Admin Fasilitas.") % {
+                    'user': self.user_id.name, 'n': count, 'limit': limit})
+
+    # ------------------------------------------------------------------
+    # ORM overrides
+    # ------------------------------------------------------------------
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                vals['name'] = self.env['ir.sequence'].next_by_code('room.booking') or 'New'
+        return super().create(vals_list)
+
+    def unlink(self):
+        if any(rec.state not in ('draft', 'cancelled') for rec in self):
+            raise UserError(_("Hanya booking berstatus Draft atau Dibatalkan yang dapat dihapus."))
+        return super().unlink()
+
+    # ------------------------------------------------------------------
+    # Notifikasi
+    # ------------------------------------------------------------------
+    def _get_approver_users(self):
+        """Penerima notifikasi: pengelola ruangan; jika belum ada, semua Approver."""
+        self.ensure_one()
+        managers = self.room_id.manager_ids.filtered(lambda u: u.active)
+        if managers:
+            return managers
+        group = self.env.ref('room_booking.group_room_booking_approver')
+        return group.sudo().users.filtered(lambda u: u.active)
+
+    def _notify_approvers(self):
+        """Buat aktivitas 'To Do' untuk setiap approver (muncul di ikon jam di bar atas)."""
+        for rec in self:
+            for approver in rec._get_approver_users() - rec.user_id:
+                rec.sudo().activity_schedule(
+                    'mail.mail_activity_data_todo',
+                    date_deadline=fields.Date.context_today(rec),
+                    summary=_("Setujui booking %s") % rec.name,
+                    note=plaintext2html(_("%(user)s mengajukan %(room)s pada %(start)s - %(end)s.") % {
+                        'user': rec.user_id.name, 'room': rec.room_id.name,
+                        'start': rec._fmt_dt(rec.start_datetime), 'end': rec._fmt_dt(rec.end_datetime)}),
+                    user_id=approver.id)
+
+    def _close_approval_activities(self):
+        self.sudo().activity_feedback(['mail.mail_activity_data_todo'])
+
+    def _notify_requester(self):
+        """Kirim hasil keputusan (disetujui/ditolak) ke pemohon memakai template email."""
+        for rec in self:
+            rec.message_post_with_source(
+                'room_booking.mail_template_booking_decision',
+                subtype_xmlid='mail.mt_comment',
+                partner_ids=rec.user_id.partner_id.ids)
+
+    def _send_approval_reminder(self, hours):
+        for rec in self:
+            partners = rec._get_approver_users().partner_id
+            if not partners:
+                continue
+            rec.message_post(
+                body=plaintext2html(
+                    _("Pengingat: booking %(ref)s sudah menunggu persetujuan lebih dari %(h)s jam.") % {
+                        'ref': rec.name, 'h': hours}),
+                partner_ids=partners.ids,
+                subtype_xmlid='mail.mt_comment')
+
+    # ------------------------------------------------------------------
+    # Workflow
+    # ------------------------------------------------------------------
+    def _can_approve(self):
+        """True jika user saat ini berwenang memproses booking ini:
+        Admin Fasilitas (semua ruangan), atau Approver yang menjadi pengelola ruangan tersebut,
+        atau Approver mana pun jika ruangan belum punya pengelola."""
+        self.ensure_one()
+        user = self.env.user
+        if user.has_group('room_booking.group_room_booking_manager'):
+            return True
+        if not user.has_group('room_booking.group_room_booking_approver'):
+            return False
+        managers = self.room_id.manager_ids
+        return not managers or user in managers
+
+    def _check_can_approve(self):
+        for rec in self:
+            if rec._can_approve():
+                continue
+            if not self.env.user.has_group('room_booking.group_room_booking_approver'):
+                raise AccessError(_("Hanya Approver yang dapat melakukan aksi ini."))
+            raise AccessError(
+                _("Anda bukan pengelola %s, sehingga tidak dapat memproses booking ini.") % rec.room_id.name)
+
+    def _check_state(self, allowed, message):
+        for rec in self:
+            if rec.state not in allowed:
+                raise UserError(message)
+
+    def action_submit(self):
+        self._check_state(('draft',), _("Hanya booking berstatus Draft yang dapat diajukan."))
+        now = fields.Datetime.now()
+        for rec in self:
+            if rec.start_datetime < now:
+                raise ValidationError(
+                    _("Waktu mulai booking (%(start)s) sudah lewat. Waktu sekarang: %(now)s. "
+                      "Pilih waktu di masa depan.") % {
+                        'start': rec._fmt_dt(rec.start_datetime), 'now': rec._fmt_dt(now)})
+            rec._check_no_show_limit()
+        self.write({'state': 'submitted', 'submitted_datetime': now, 'reminder_sent': False})
+        self._notify_approvers()
+
+    def action_approve(self):
+        self._check_can_approve()
+        self._check_state(('submitted',), _("Hanya booking berstatus Diajukan yang dapat disetujui."))
+        self.write({'state': 'approved', 'approver_id': self.env.user.id, 'reject_reason': False})
+        self._close_approval_activities()
+        self._notify_requester()
+
+    def action_reject(self):
+        """Buka wizard untuk mengisi alasan penolakan."""
+        self.ensure_one()
+        self._check_can_approve()
+        self._check_state(('submitted',), _("Hanya booking berstatus Diajukan yang dapat ditolak."))
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Tolak Booking'),
+            'res_model': 'room.booking.reject.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_booking_id': self.id},
+        }
+
+    def _do_reject(self, reason):
+        self._check_can_approve()
+        self._check_state(('submitted',), _("Hanya booking berstatus Diajukan yang dapat ditolak."))
+        self.write({'state': 'rejected', 'reject_reason': reason, 'approver_id': self.env.user.id})
+        self._close_approval_activities()
+        self._notify_requester()
+
+    def action_check_in(self):
+        """Pemohon/petugas konfirmasi bahwa acara benar-benar dimulai."""
+        self._check_state(('approved',), _("Hanya booking yang sudah Disetujui yang dapat check-in."))
+        now = fields.Datetime.now()
+        for rec in self:
+            if rec.check_in_datetime:
+                raise UserError(_("Booking %s sudah check-in.") % rec.name)
+            if now < rec.start_datetime - timedelta(minutes=CHECKIN_EARLY_MINUTES):
+                raise ValidationError(
+                    _("Check-in baru dibuka %(m)s menit sebelum acara dimulai (%(t)s).") % {
+                        'm': CHECKIN_EARLY_MINUTES, 't': rec._fmt_dt(rec.start_datetime)})
+            if now > rec.end_datetime:
+                raise ValidationError(_("Waktu booking sudah berakhir, check-in tidak dapat dilakukan."))
+        self.write({'check_in_datetime': now})
+
+    def action_done(self):
+        self._check_can_approve()
+        self._check_state(('approved',), _("Hanya booking berstatus Disetujui yang dapat diselesaikan."))
+        self.write({'state': 'done'})
+
+    def action_cancel(self):
+        self._check_state(
+            ('draft', 'submitted', 'approved'),
+            _("Booking dengan status ini tidak dapat dibatalkan."))
+        was_submitted = self.filtered(lambda r: r.state == 'submitted')
+        self.write({'state': 'cancelled'})
+        was_submitted._close_approval_activities()
+
+    def action_set_draft(self):
+        self._check_state(('cancelled', 'rejected'), _("Hanya booking Dibatalkan/Ditolak yang dapat dikembalikan ke Draft."))
+        self.write({'state': 'draft'})
+
+    # ------------------------------------------------------------------
+    # Cron: dijalankan otomatis setiap 5 menit
+    # ------------------------------------------------------------------
+    @api.model
+    def _cron_update_booking_states(self):
+        now = fields.Datetime.now()
+        grace = self._get_param_int('noshow_grace_minutes', 15)
+        reminder_hours = self._get_param_int('reminder_hours', 24)
+
+        # 1) Pengingat untuk approver: booking menunggu terlalu lama
+        pending = self.search([
+            ('state', '=', 'submitted'),
+            ('reminder_sent', '=', False),
+            ('submitted_datetime', '!=', False),
+            ('submitted_datetime', '<=', now - timedelta(hours=reminder_hours)),
+            ('end_datetime', '>', now),
+        ])
+        pending._send_approval_reminder(reminder_hours)
+        pending.write({'reminder_sent': True})
+
+        # 2) Kedaluwarsa: tidak pernah diproses sampai acara lewat
+        expired = self.search([('state', '=', 'submitted'), ('end_datetime', '<', now)])
+        expired.write({'state': 'cancelled'})
+        for rec in expired:
+            rec.message_post(body=_("Booking dibatalkan otomatis karena tidak diproses sampai waktu acara berakhir."))
+        expired._close_approval_activities()
+
+        # 3) Tidak hadir: disetujui tapi tidak check-in melewati batas toleransi -> slot dilepas
+        no_shows = self.search([
+            ('state', '=', 'approved'),
+            ('check_in_datetime', '=', False),
+            ('start_datetime', '<', now - timedelta(minutes=grace)),
+        ])
+        no_shows.write({'state': 'no_show'})
+        for rec in no_shows:
+            rec.message_post(body=_(
+                "Pemohon tidak check-in dalam %s menit setelah acara dimulai. Slot dilepas otomatis.") % grace)
+
+        # 4) Selesai: sudah check-in dan waktu acara berakhir
+        finished = self.search([
+            ('state', '=', 'approved'),
+            ('check_in_datetime', '!=', False),
+            ('end_datetime', '<', now),
+        ])
+        finished.write({'state': 'done'})
+        return True
