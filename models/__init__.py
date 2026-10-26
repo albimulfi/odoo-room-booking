@@ -1,0 +1,5 @@
+from . import room_facility_tag
+from . import room_room
+from . import room_booking
+from . import room_organization
+from . import res_users

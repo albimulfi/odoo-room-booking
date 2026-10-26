@@ -16,6 +16,9 @@
     <menuitem id="menu_room_booking_config" name="Konfigurasi" parent="menu_room_booking_root"
               sequence="90" groups="room_booking.group_room_booking_manager"/>
 
+    <menuitem id="menu_room_booking_organization" name="Organisasi / Unit" parent="menu_room_booking_config"
+              action="room_organization_action" sequence="20"/>
+
     <menuitem id="menu_room_booking_facility_tag" name="Tag Fasilitas" parent="menu_room_booking_config"
               action="room_facility_tag_action" sequence="10"/>
 </odoo>

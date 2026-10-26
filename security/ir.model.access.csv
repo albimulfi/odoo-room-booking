@@ -6,3 +6,5 @@ access_room_facility_tag_manager,room.facility.tag.manager,model_room_facility_t
 access_room_booking_user,room.booking.user,model_room_booking,group_room_booking_user,1,1,1,1
 access_room_booking_approver,room.booking.approver,model_room_booking,group_room_booking_approver,1,1,1,1
 access_room_booking_reject_wizard_approver,room.booking.reject.wizard.approver,model_room_booking_reject_wizard,group_room_booking_approver,1,1,1,1
+access_room_organization_user,room.organization.user,model_room_organization,group_room_booking_user,1,0,0,0
+access_room_organization_manager,room.organization.manager,model_room_organization,group_room_booking_manager,1,1,1,1
