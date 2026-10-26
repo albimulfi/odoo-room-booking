@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="mail_template_booking_decision" model="mail.template">
+        <field name="name">Booking: Keputusan Approval</field>
+        <field name="model_id" ref="model_room_booking"/>
+        <field name="subject">{{ object.name }} - {{ 'Disetujui' if object.state == 'approved' else 'Ditolak' }}</field>
+        <field name="body_html" type="html">
+<div style="font-family: Arial, sans-serif; font-size: 14px;">
+    <p>Halo <t t-out="object.user_id.name or ''">Pemohon</t>,</p>
+    <t t-if="object.state == 'approved'">
+        <p>Booking <strong t-out="object.name or ''">BKG/0001</strong> untuk
+           <strong t-out="object.room_id.name or ''">Ruang Rapat</strong> telah <strong>disetujui</strong>.</p>
+    </t>
+    <t t-else="">
+        <p>Booking <strong t-out="object.name or ''">BKG/0001</strong> untuk
+           <strong t-out="object.room_id.name or ''">Ruang Rapat</strong> telah <strong>ditolak</strong>.</p>
+        <p>Alasan: <t t-out="object.reject_reason or '-'">-</t></p>
+    </t>
+    <p>Waktu:
+        <t t-out="format_datetime(object.start_datetime, tz=object.user_id.tz or 'UTC', dt_format='dd/MM/yyyy HH:mm')">01/01/2026 09:00</t>
+        -
+        <t t-out="format_datetime(object.end_datetime, tz=object.user_id.tz or 'UTC', dt_format='HH:mm')">10:00</t>
+    </p>
+    <t t-if="object.state == 'approved'">
+        <p>Lakukan <em>check-in</em> saat acara dimulai. Booking yang tidak check-in akan dilepas otomatis.</p>
+    </t>
+</div>
+        </field>
+    </record>
+</odoo>
