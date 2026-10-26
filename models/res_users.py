@@ -1,0 +1,16 @@
+from odoo import fields, models
+
+
+class ResUsers(models.Model):
+    _inherit = 'res.users'
+
+    room_campus_role = fields.Selection([
+        ('student', 'Mahasiswa'),
+        ('lecturer', 'Dosen'),
+        ('staff', 'Staf / Tenaga Kependidikan'),
+    ], string='Jenis Pengguna Kampus')
+    room_campus_number = fields.Char(string='NIM / NIP', copy=False)
+
+    _sql_constraints = [
+        ('room_campus_number_unique', 'unique(room_campus_number)', 'NIM/NIP sudah dipakai pengguna lain.'),
+    ]
