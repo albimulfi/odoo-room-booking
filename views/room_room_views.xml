@@ -10,6 +10,7 @@
                 <field name="room_type"/>
                 <field name="capacity"/>
                 <field name="location"/>
+                <field name="manager_ids" widget="many2many_tags" optional="show"/>
                 <field name="facility_tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
                 <field name="company_id" groups="base.group_multi_company" optional="hide"/>
             </tree>
@@ -40,6 +41,7 @@
                             <field name="room_type"/>
                             <field name="capacity"/>
                             <field name="location"/>
+                            <field name="manager_ids" widget="many2many_tags" options="{'no_create': True}"/>
                         </group>
                         <group string="Jam Operasional">
                             <field name="opening_hour" widget="float_time"/>

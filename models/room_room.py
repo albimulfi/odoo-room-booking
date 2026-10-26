@@ -1,0 +1,79 @@
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
+
+ROOM_TYPES = [
+    ('classroom', 'Ruang Kelas'),
+    ('laboratory', 'Laboratorium'),
+    ('seminar_room', 'Ruang Sidang / Seminar'),
+    ('hall', 'Aula / Auditorium'),
+    ('meeting_room', 'Ruang Rapat'),
+    ('sports', 'Fasilitas Olahraga'),
+    ('equipment', 'Peralatan'),
+    ('vehicle', 'Kendaraan'),
+    ('other', 'Lainnya'),
+]
+
+
+class RoomRoom(models.Model):
+    _name = 'room.room'
+    _description = 'Ruangan / Fasilitas'
+    _order = 'name'
+
+    name = fields.Char(string='Nama', required=True)
+    code = fields.Char(string='Kode', required=True, copy=False)
+    room_type = fields.Selection(ROOM_TYPES, string='Tipe', required=True, default='classroom')
+    capacity = fields.Integer(string='Kapasitas', default=1, required=True)
+    location = fields.Char(string='Lokasi')
+    manager_ids = fields.Many2many(
+        'res.users', 'room_room_manager_rel', 'room_id', 'user_id', string='Pengelola / Approver',
+        domain=lambda self: [('groups_id', 'in', self.env.ref('room_booking.group_room_booking_approver').ids)],
+        help="Pengguna yang berwenang memproses booking ruangan ini. "
+             "Jika dikosongkan, semua Approver dapat memprosesnya.")
+    facility_tag_ids = fields.Many2many('room.facility.tag', string='Fasilitas')
+    description = fields.Text(string='Keterangan')
+    opening_hour = fields.Float(string='Jam Buka', default=8.0, required=True)
+    closing_hour = fields.Float(string='Jam Tutup', default=17.0, required=True)
+    image_1920 = fields.Image(string='Foto')
+    image_128 = fields.Image(
+        string='Foto 128', related='image_1920', max_width=128, max_height=128, store=True)
+    active = fields.Boolean(default=True)
+    company_id = fields.Many2one('res.company', string='Perusahaan', default=lambda self: self.env.company)
+    booking_count = fields.Integer(string='Jumlah Booking', compute='_compute_booking_count')
+
+    _sql_constraints = [
+        ('code_unique', 'unique(code)', 'Kode ruangan harus unik.'),
+        ('capacity_positive', 'CHECK(capacity > 0)', 'Kapasitas harus lebih dari 0.'),
+    ]
+
+    @api.constrains('manager_ids')
+    def _check_managers_are_approvers(self):
+        group = self.env.ref('room_booking.group_room_booking_approver')
+        for rec in self:
+            invalid = rec.manager_ids.filtered(lambda u: group not in u.groups_id)
+            if invalid:
+                raise ValidationError(
+                    _("Pengelola harus pengguna dengan role Approver atau Admin Fasilitas: %s") % ', '.join(invalid.mapped('name')))
+
+    @api.constrains('opening_hour', 'closing_hour')
+    def _check_operating_hours(self):
+        for rec in self:
+            if not (0.0 <= rec.opening_hour < rec.closing_hour <= 24.0):
+                raise ValidationError(_("Jam buka harus lebih awal dari jam tutup (rentang 00:00 - 24:00)."))
+
+    def _compute_booking_count(self):
+        data = self.env['room.booking']._read_group(
+            [('room_id', 'in', self.ids)], groupby=['room_id'], aggregates=['__count'])
+        counts = {room.id: count for room, count in data}
+        for rec in self:
+            rec.booking_count = counts.get(rec.id, 0)
+
+    def action_view_bookings(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Booking: %s') % self.name,
+            'res_model': 'room.booking',
+            'view_mode': 'calendar,tree,form',
+            'domain': [('room_id', '=', self.id)],
+            'context': {'default_room_id': self.id},
+        }
