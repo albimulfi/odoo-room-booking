@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <menuitem id="menu_room_booking_root" name="Reservasi Ruangan" sequence="45"
+              web_icon="room_booking,static/description/icon.png"
               groups="room_booking.group_room_booking_user"/>
 
     <menuitem id="menu_room_booking_booking" name="Booking" parent="menu_room_booking_root"
