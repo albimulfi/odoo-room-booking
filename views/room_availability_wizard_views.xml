@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="room_availability_wizard_view_form" model="ir.ui.view">
+        <field name="name">room.availability.wizard.form</field>
+        <field name="model">room.availability.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Cari Ruangan Kosong">
+                <group>
+                    <group string="Kapan?">
+                        <field name="start_datetime"/>
+                        <field name="end_datetime"/>
+                        <field name="attendees"/>
+                    </group>
+                    <group string="Butuh apa?">
+                        <field name="room_type"/>
+                        <field name="facility_tag_ids" widget="many2many_tags"
+                               options="{'color_field': 'color', 'no_create': True}"/>
+                    </group>
+                </group>
+                <separator string="Ruangan yang Tersedia"/>
+                <field name="available_room_ids" nolabel="1" readonly="1">
+                    <tree>
+                        <field name="name"/>
+                        <field name="room_type"/>
+                        <field name="capacity"/>
+                        <field name="location"/>
+                        <field name="facility_tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                    </tree>
+                </field>
+                <group>
+                    <field name="selected_room_id" domain="[('id', 'in', available_room_ids)]"
+                           options="{'no_create': True, 'no_open': True}"/>
+                </group>
+                <footer>
+                    <button name="action_create_booking" string="Buat Booking" type="object"
+                            class="btn-primary" invisible="not selected_room_id"/>
+                    <button string="Tutup" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="room_availability_wizard_action" model="ir.actions.act_window">
+        <field name="name">Cari Ruangan Kosong</field>
+        <field name="res_model">room.availability.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

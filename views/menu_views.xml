@@ -4,6 +4,9 @@
               web_icon="room_booking,static/description/icon.png"
               groups="room_booking.group_room_booking_user"/>
 
+    <menuitem id="menu_room_booking_search_available" name="Cari Ruangan Kosong" parent="menu_room_booking_root"
+              action="room_availability_wizard_action" sequence="5"/>
+
     <menuitem id="menu_room_booking_booking" name="Booking" parent="menu_room_booking_root"
               action="room_booking_action" sequence="10"/>
 
