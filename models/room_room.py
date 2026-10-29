@@ -60,6 +60,18 @@ class RoomRoom(models.Model):
             if not (0.0 <= rec.opening_hour < rec.closing_hour <= 24.0):
                 raise ValidationError(_("Jam buka harus lebih awal dari jam tutup (rentang 00:00 - 24:00)."))
 
+    def _is_open_between(self, start_dt, end_dt):
+        """True jika rentang waktu (UTC) berada pada hari yang sama dan di dalam
+        jam operasional ruangan, dihitung dalam zona waktu user."""
+        self.ensure_one()
+        start = fields.Datetime.context_timestamp(self, start_dt)
+        end = fields.Datetime.context_timestamp(self, end_dt)
+        if start.date() != end.date():
+            return False
+        start_h = start.hour + start.minute / 60.0
+        end_h = end.hour + end.minute / 60.0
+        return self.opening_hour <= start_h and end_h <= self.closing_hour
+
     def _compute_booking_count(self):
         data = self.env['room.booking']._read_group(
             [('room_id', 'in', self.ids)], groupby=['room_id'], aggregates=['__count'])
