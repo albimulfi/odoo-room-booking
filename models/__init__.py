@@ -3,3 +3,4 @@ from . import room_room
 from . import room_booking
 from . import room_organization
 from . import res_users
+from . import room_booking_slot
