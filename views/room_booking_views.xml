@@ -7,7 +7,7 @@
             <tree string="Booking"
                   decoration-warning="state == 'submitted'"
                   decoration-success="state == 'approved'"
-                  decoration-danger="state == 'rejected'"
+                  decoration-danger="state in ('rejected', 'no_show')"
                   decoration-muted="state in ('cancelled', 'done')">
                 <field name="name"/>
                 <field name="room_id"/>
@@ -21,7 +21,7 @@
                 <field name="state" widget="badge"
                        decoration-warning="state == 'submitted'"
                        decoration-success="state == 'approved'"
-                       decoration-danger="state == 'rejected'"
+                       decoration-danger="state in ('rejected', 'no_show')"
                        decoration-info="state == 'draft'"/>
             </tree>
         </field>
@@ -41,6 +41,8 @@
                             invisible="state != 'submitted' or not can_approve" groups="room_booking.group_room_booking_approver"/>
                     <button name="action_done" string="Tandai Selesai" type="object"
                             invisible="state != 'approved' or not can_approve" groups="room_booking.group_room_booking_approver"/>
+                    <button name="action_check_in" string="Check-in" type="object" class="btn-primary"
+                            invisible="state != 'approved' or check_in_datetime"/>
                     <button name="action_cancel" string="Batalkan" type="object"
                             invisible="state not in ('draft', 'submitted', 'approved')"
                             confirm="Yakin ingin membatalkan booking ini?"/>
@@ -73,6 +75,7 @@
                     </group>
                     <group string="Persetujuan" invisible="state == 'draft'">
                         <field name="approver_id"/>
+                        <field name="check_in_datetime"/>
                         <field name="reject_reason" invisible="state != 'rejected'"/>
                     </group>
                     <group string="Catatan">
@@ -117,6 +120,7 @@
                 <filter name="filter_submitted" string="Menunggu Persetujuan" domain="[('state', '=', 'submitted')]"/>
                 <filter name="filter_approved" string="Disetujui" domain="[('state', '=', 'approved')]"/>
                 <filter name="filter_rejected" string="Ditolak" domain="[('state', '=', 'rejected')]"/>
+                <filter name="filter_no_show" string="Tidak Hadir" domain="[('state', '=', 'no_show')]"/>
                 <group expand="0" string="Kelompokkan">
                     <filter name="group_room" string="Ruangan" context="{'group_by': 'room_id'}"/>
                     <filter name="group_user" string="Pemohon" context="{'group_by': 'user_id'}"/>
