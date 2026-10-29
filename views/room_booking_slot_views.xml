@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="room_booking_slot_view_calendar" model="ir.ui.view">
+        <field name="name">room.booking.slot.calendar</field>
+        <field name="model">room.booking.slot</field>
+        <field name="arch" type="xml">
+            <calendar string="Ketersediaan Ruangan" date_start="start_datetime" date_stop="end_datetime"
+                      color="room_id" mode="week" create="0" quick_create="0">
+                <field name="room_id" filters="1"/>
+                <field name="state"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="room_booking_slot_view_tree" model="ir.ui.view">
+        <field name="name">room.booking.slot.tree</field>
+        <field name="model">room.booking.slot</field>
+        <field name="arch" type="xml">
+            <tree string="Slot Terisi" create="0" edit="0" delete="0">
+                <field name="room_id"/>
+                <field name="start_datetime"/>
+                <field name="end_datetime"/>
+                <field name="state"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="room_booking_slot_view_form" model="ir.ui.view">
+        <field name="name">room.booking.slot.form</field>
+        <field name="model">room.booking.slot</field>
+        <field name="arch" type="xml">
+            <form string="Slot Terisi" create="0" edit="0" delete="0">
+                <sheet>
+                    <group>
+                        <field name="room_id"/>
+                        <field name="start_datetime"/>
+                        <field name="end_datetime"/>
+                        <field name="state"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="room_booking_slot_view_search" model="ir.ui.view">
+        <field name="name">room.booking.slot.search</field>
+        <field name="model">room.booking.slot</field>
+        <field name="arch" type="xml">
+            <search string="Cari Slot">
+                <field name="room_id"/>
+                <group expand="0" string="Kelompokkan">
+                    <filter name="group_room" string="Ruangan" context="{'group_by': 'room_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="room_booking_slot_action" model="ir.actions.act_window">
+        <field name="name">Ketersediaan Ruangan</field>
+        <field name="res_model">room.booking.slot</field>
+        <field name="view_mode">calendar,tree</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Belum ada ruangan yang terisi</p>
+            <p>Semua ruangan masih kosong. Hanya waktu terisi yang ditampilkan di sini, tanpa detail pemesan.</p>
+        </field>
+    </record>
+</odoo>

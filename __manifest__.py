@@ -24,6 +24,7 @@ Modul reservasi ruangan dan fasilitas:
         'views/room_organization_views.xml',
         'views/res_users_views.xml',
         'views/room_booking_views.xml',
+        'views/room_booking_slot_views.xml',
         'views/booking_reject_wizard_views.xml',
         'views/menu_views.xml',
     ],
