@@ -1,0 +1,80 @@
+from odoo import fields, models, tools
+
+from .room_booking import PURPOSE_TYPES
+from .room_room import ROOM_TYPES
+
+CAMPUS_ROLES = [
+    ('student', 'Mahasiswa'),
+    ('lecturer', 'Dosen'),
+    ('staff', 'Staf / Tenaga Kependidikan'),
+]
+REPORT_STATES = [
+    ('submitted', 'Diajukan'),
+    ('approved', 'Disetujui'),
+    ('rejected', 'Ditolak'),
+    ('done', 'Selesai'),
+    ('no_show', 'Tidak Hadir'),
+    ('cancelled', 'Dibatalkan'),
+]
+
+
+class RoomBookingReport(models.Model):
+    """Bahan laporan: satu baris per booking yang sudah diajukan (selain Draft).
+
+    Dibangun dari SQL view, sehingga angka-angkanya dihitung langsung oleh database
+    dan bisa dipakai di grafik maupun pivot."""
+    _name = 'room.booking.report'
+    _description = 'Laporan Booking Ruangan'
+    _auto = False
+    _order = 'start_datetime desc'
+
+    booking_id = fields.Many2one('room.booking', string='Booking', readonly=True)
+    room_id = fields.Many2one('room.room', string='Ruangan / Fasilitas', readonly=True)
+    room_type = fields.Selection(ROOM_TYPES, string='Tipe Ruangan', readonly=True)
+    user_id = fields.Many2one('res.users', string='Pemohon', readonly=True)
+    requester_role = fields.Selection(CAMPUS_ROLES, string='Jenis Pemohon', readonly=True)
+    organization_id = fields.Many2one('room.organization', string='Organisasi / Unit', readonly=True)
+    purpose_type = fields.Selection(PURPOSE_TYPES, string='Kategori Keperluan', readonly=True)
+    state = fields.Selection(REPORT_STATES, string='Status', readonly=True)
+    start_datetime = fields.Datetime(string='Waktu Mulai', readonly=True)
+
+    # Ukuran (angka yang dijumlahkan atau dirata-ratakan)
+    nbr = fields.Integer(string='Jumlah Booking', readonly=True)
+    hours = fields.Float(string='Jam Terpakai', readonly=True)
+    attendees = fields.Integer(string='Jumlah Peserta', readonly=True)
+    room_capacity = fields.Integer(string='Kapasitas Ruangan', readonly=True, group_operator='avg')
+    attended = fields.Integer(string='Hadir', readonly=True)
+    no_show = fields.Integer(string='Tidak Hadir (jumlah)', readonly=True)
+    attendance_rate = fields.Float(string='Tingkat Kehadiran', readonly=True, group_operator='avg')
+    capacity_usage = fields.Float(string='Keterisian Kapasitas', readonly=True, group_operator='avg')
+
+    def init(self):
+        tools.drop_view_if_exists(self.env.cr, self._table)
+        self.env.cr.execute("""
+            CREATE OR REPLACE VIEW %s AS (
+                SELECT
+                    b.id AS id,
+                    b.id AS booking_id,
+                    b.room_id AS room_id,
+                    r.room_type AS room_type,
+                    b.user_id AS user_id,
+                    b.requester_role AS requester_role,
+                    b.organization_id AS organization_id,
+                    b.purpose_type AS purpose_type,
+                    b.state AS state,
+                    b.start_datetime AS start_datetime,
+                    1 AS nbr,
+                    (EXTRACT(EPOCH FROM (b.end_datetime - b.start_datetime)) / 3600.0)::float AS hours,
+                    b.attendees AS attendees,
+                    r.capacity AS room_capacity,
+                    CASE WHEN b.state = 'done' THEN 1 ELSE 0 END AS attended,
+                    CASE WHEN b.state = 'no_show' THEN 1 ELSE 0 END AS no_show,
+                    CASE WHEN b.state = 'done' THEN 1.0::float
+                         WHEN b.state = 'no_show' THEN 0.0::float END AS attendance_rate,
+                    CASE WHEN b.state IN ('approved', 'done') AND r.capacity > 0
+                         THEN (b.attendees::float / r.capacity) END AS capacity_usage
+                FROM room_booking b
+                JOIN room_room r ON r.id = b.room_id
+                WHERE b.state != 'draft'
+            )
+        """ % self._table)

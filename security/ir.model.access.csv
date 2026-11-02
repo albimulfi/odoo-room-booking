@@ -10,3 +10,4 @@ access_room_organization_user,room.organization.user,model_room_organization,gro
 access_room_organization_manager,room.organization.manager,model_room_organization,group_room_booking_manager,1,1,1,1
 access_room_booking_slot_user,room.booking.slot.user,model_room_booking_slot,group_room_booking_user,1,0,0,0
 access_room_availability_wizard_user,room.availability.wizard.user,model_room_availability_wizard,group_room_booking_user,1,1,1,1
+access_room_booking_report_approver,room.booking.report.approver,model_room_booking_report,group_room_booking_approver,1,0,0,0
