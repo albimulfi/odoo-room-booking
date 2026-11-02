@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="room_booking_report_view_pivot" model="ir.ui.view">
+        <field name="name">room.booking.report.pivot</field>
+        <field name="model">room.booking.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Analisis Booking">
+                <field name="room_id" type="row"/>
+                <field name="nbr" type="measure"/>
+                <field name="hours" type="measure"/>
+                <field name="attendance_rate" type="measure" widget="percentage"/>
+                <field name="capacity_usage" type="measure" widget="percentage"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="room_booking_report_view_graph" model="ir.ui.view">
+        <field name="name">room.booking.report.graph</field>
+        <field name="model">room.booking.report</field>
+        <field name="arch" type="xml">
+            <graph string="Booking per Ruangan" type="bar">
+                <field name="room_id"/>
+                <field name="nbr" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="room_booking_report_view_search" model="ir.ui.view">
+        <field name="name">room.booking.report.search</field>
+        <field name="model">room.booking.report</field>
+        <field name="arch" type="xml">
+            <search string="Cari Laporan">
+                <field name="room_id"/>
+                <field name="organization_id"/>
+                <field name="user_id"/>
+                <filter name="filter_start" string="Tanggal Mulai" date="start_datetime" default_period="this_month"/>
+                <separator/>
+                <filter name="filter_decided" string="Sudah Berlangsung (Hadir / Tidak Hadir)"
+                        domain="[('state', 'in', ('done', 'no_show'))]"/>
+                <filter name="filter_used" string="Disetujui dan Selesai"
+                        domain="[('state', 'in', ('approved', 'done'))]"/>
+                <group expand="0" string="Kelompokkan">
+                    <filter name="group_room" string="Ruangan" context="{'group_by': 'room_id'}"/>
+                    <filter name="group_room_type" string="Tipe Ruangan" context="{'group_by': 'room_type'}"/>
+                    <filter name="group_purpose_type" string="Kategori Keperluan" context="{'group_by': 'purpose_type'}"/>
+                    <filter name="group_organization" string="Organisasi / Unit" context="{'group_by': 'organization_id'}"/>
+                    <filter name="group_requester_role" string="Jenis Pemohon" context="{'group_by': 'requester_role'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_month" string="Bulan" context="{'group_by': 'start_datetime:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="room_booking_report_action" model="ir.actions.act_window">
+        <field name="name">Analisis Booking</field>
+        <field name="res_model">room.booking.report</field>
+        <field name="view_mode">pivot,graph</field>
+        <field name="context">{'search_default_filter_start': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Belum ada data booking untuk periode ini</p>
+            <p>Laporan terisi otomatis dari booking yang sudah diajukan.</p>
+        </field>
+    </record>
+</odoo>

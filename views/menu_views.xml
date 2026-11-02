@@ -28,4 +28,10 @@
 
     <menuitem id="menu_room_booking_facility_tag" name="Tag Fasilitas" parent="menu_room_booking_config"
               action="room_facility_tag_action" sequence="10"/>
+    <menuitem id="menu_room_booking_reports" name="Laporan" parent="menu_room_booking_root"
+              sequence="40" groups="room_booking.group_room_booking_approver"/>
+
+    <menuitem id="menu_room_booking_report_analysis" name="Analisis Booking" parent="menu_room_booking_reports"
+              action="room_booking_report_action" sequence="10"/>
+
 </odoo>
