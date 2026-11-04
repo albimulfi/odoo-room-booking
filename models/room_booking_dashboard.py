@@ -1,0 +1,114 @@
+from datetime import datetime, time, timedelta
+
+import pytz
+
+from odoo import _, api, fields, models
+
+COUNTED_STATES = ('submitted', 'approved', 'done', 'no_show')
+
+
+class RoomBookingDashboard(models.TransientModel):
+    """Ringkasan kondisi hari ini untuk petugas. Dibuat sementara setiap kali dibuka,
+    dan angkanya dihitung ulang saat dibaca."""
+    _name = 'room.booking.dashboard'
+    _description = 'Kondisi Booking Hari Ini'
+
+    today_count = fields.Integer(string='Booking Hari Ini', compute='_compute_stats')
+    ongoing_count = fields.Integer(string='Sedang Berlangsung', compute='_compute_stats')
+    pending_count = fields.Integer(string='Perlu Diproses', compute='_compute_stats')
+    no_show_month = fields.Integer(string='Tidak Hadir Bulan Ini', compute='_compute_stats')
+    attendance_rate_month = fields.Float(string='Tingkat Kehadiran Bulan Ini', compute='_compute_stats')
+    occupancy_today = fields.Float(string='Okupansi Hari Ini', compute='_compute_stats')
+
+    # ------------------------------------------------------------------
+    # Batas waktu dan domain
+    # ------------------------------------------------------------------
+    def _bounds(self):
+        """Sekarang, awal hari ini, awal besok, dan awal bulan ini (semua UTC),
+        dihitung menurut zona waktu pengguna."""
+        now = fields.Datetime.now()
+        local_now = fields.Datetime.context_timestamp(self, now)
+        tz = pytz.timezone(local_now.tzinfo.zone)
+        today = local_now.date()
+
+        def to_utc(day):
+            return tz.localize(datetime.combine(day, time.min)).astimezone(pytz.utc).replace(tzinfo=None)
+
+        return now, to_utc(today), to_utc(today + timedelta(days=1)), to_utc(today.replace(day=1))
+
+    def _domain_today(self):
+        _now, day_start, day_end, _month = self._bounds()
+        return [('state', 'in', COUNTED_STATES),
+                ('start_datetime', '>=', day_start), ('start_datetime', '<', day_end)]
+
+    def _domain_ongoing(self):
+        now = self._bounds()[0]
+        return [('state', '=', 'approved'), ('start_datetime', '<=', now), ('end_datetime', '>', now)]
+
+    def _domain_pending(self):
+        return [('state', '=', 'submitted'),
+                '|', ('room_id.manager_ids', 'in', [self.env.uid]), ('room_id.manager_ids', '=', False)]
+
+    def _domain_state_this_month(self, state):
+        _now, _day_start, day_end, month_start = self._bounds()
+        return [('state', '=', state),
+                ('start_datetime', '>=', month_start), ('start_datetime', '<', day_end)]
+
+    # ------------------------------------------------------------------
+    # Angka
+    # ------------------------------------------------------------------
+    @api.depends_context('uid', 'tz')
+    def _compute_stats(self):
+        Booking = self.env['room.booking']
+        open_hours = sum(r.closing_hour - r.opening_hour for r in self.env['room.room'].search([]))
+        for rec in self:
+            done = Booking.search_count(rec._domain_state_this_month('done'))
+            no_show = Booking.search_count(rec._domain_state_this_month('no_show'))
+            used_today = Booking.search(rec._domain_today()).filtered(lambda b: b.state in ('approved', 'done'))
+            used_hours = sum(used_today.mapped('duration'))
+            rec.today_count = Booking.search_count(rec._domain_today())
+            rec.ongoing_count = Booking.search_count(rec._domain_ongoing())
+            rec.pending_count = Booking.search_count(rec._domain_pending())
+            rec.no_show_month = no_show
+            rec.attendance_rate_month = done / (done + no_show) if (done + no_show) else 0.0
+            rec.occupancy_today = used_hours / open_hours if open_hours else 0.0
+
+    # ------------------------------------------------------------------
+    # Aksi: tombol angka membuka daftar booking yang sesuai
+    # ------------------------------------------------------------------
+    def _open_bookings(self, name, domain):
+        return {
+            'type': 'ir.actions.act_window',
+            'name': name,
+            'res_model': 'room.booking',
+            'view_mode': 'tree,form,calendar',
+            'domain': domain,
+        }
+
+    def action_view_today(self):
+        self.ensure_one()
+        return self._open_bookings(_('Booking Hari Ini'), self._domain_today())
+
+    def action_view_ongoing(self):
+        self.ensure_one()
+        return self._open_bookings(_('Sedang Berlangsung'), self._domain_ongoing())
+
+    def action_view_pending(self):
+        self.ensure_one()
+        return self._open_bookings(_('Perlu Diproses'), self._domain_pending())
+
+    def action_view_no_show(self):
+        self.ensure_one()
+        return self._open_bookings(_('Tidak Hadir Bulan Ini'), self._domain_state_this_month('no_show'))
+
+    @api.model
+    def action_open_dashboard(self):
+        dashboard = self.create({})
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Kondisi Hari Ini'),
+            'res_model': self._name,
+            'res_id': dashboard.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
