@@ -96,3 +96,40 @@ class TestRoomBookingReport(TransactionCase):
             [('room_id', '=', self.small.id)], groupby=['start_datetime:month'], aggregates=['nbr:sum'])
         self.assertEqual(len(data), 1)
         self.assertEqual(data[0][1], 1)
+
+    # ---------------- hari dan jam (R2) ----------------
+    def _report_row_at(self, start):
+        booking = self.env['room.booking'].create({
+            'room_id': self.small.id, 'user_id': self.student.id, 'purpose': 'Tes jam',
+            'attendees': 5, 'start_datetime': start, 'end_datetime': start + timedelta(hours=2)})
+        booking.write({'state': 'submitted'})
+        self.env.flush_all()
+        return self.env['room.booking.report'].search([('booking_id', '=', booking.id)])
+
+    def _set_report_timezone(self, tz):
+        self.env['ir.config_parameter'].sudo().set_param('room_booking.report_timezone', tz)
+        self.env['room.booking.report'].init()   # bangun ulang SQL view dengan zona waktu baru
+
+    def test_weekday_and_hour_follow_campus_timezone(self):
+        # 2026-10-14 02:00 UTC = Rabu 09:00 WIB
+        self._set_report_timezone('Asia/Jakarta')
+        row = self._report_row_at(datetime(2026, 10, 14, 2, 0))
+        self.assertEqual(row.weekday, '3')
+        self.assertEqual(row.hour_slot, '09:00')
+
+    def test_weekday_rolls_over_with_timezone(self):
+        # 2026-10-14 20:00 UTC = Kamis 03:00 WIB, hari berganti
+        self._set_report_timezone('Asia/Jakarta')
+        row = self._report_row_at(datetime(2026, 10, 14, 20, 0))
+        self.assertEqual(row.weekday, '4')
+        self.assertEqual(row.hour_slot, '03:00')
+
+    def test_report_timezone_parameter_can_be_changed(self):
+        self._set_report_timezone('UTC')
+        row = self._report_row_at(datetime(2026, 10, 14, 2, 0))
+        self.assertEqual(row.hour_slot, '02:00')
+
+    def test_invalid_report_timezone_falls_back_to_jakarta(self):
+        self._set_report_timezone('Bukan/ZonaWaktu')
+        row = self._report_row_at(datetime(2026, 10, 14, 2, 0))
+        self.assertEqual(row.hour_slot, '09:00')
