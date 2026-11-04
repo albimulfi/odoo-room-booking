@@ -47,6 +47,8 @@
                     <filter name="group_requester_role" string="Jenis Pemohon" context="{'group_by': 'requester_role'}"/>
                     <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
                     <filter name="group_month" string="Bulan" context="{'group_by': 'start_datetime:month'}"/>
+                    <filter name="group_weekday" string="Hari" context="{'group_by': 'weekday'}"/>
+                    <filter name="group_hour" string="Jam Mulai" context="{'group_by': 'hour_slot'}"/>
                 </group>
             </search>
         </field>
@@ -62,4 +64,23 @@
             <p>Laporan terisi otomatis dari booking yang sudah diajukan.</p>
         </field>
     </record>
+
+    <record id="room_booking_report_busy_action" model="ir.actions.act_window">
+        <field name="name">Jam Tersibuk</field>
+        <field name="res_model">room.booking.report</field>
+        <field name="view_mode">pivot,graph</field>
+        <field name="context">{
+            'search_default_filter_used': 1,
+            'pivot_row_groupby': ['weekday'],
+            'pivot_column_groupby': ['hour_slot'],
+            'pivot_measures': ['nbr'],
+            'graph_groupbys': ['hour_slot'],
+            'graph_measure': 'nbr',
+        }</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Belum ada data booking</p>
+            <p>Tabel ini menunjukkan jam dan hari mana yang paling ramai dipakai.</p>
+        </field>
+    </record>
+
 </odoo>
