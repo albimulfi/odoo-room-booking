@@ -1,0 +1,19 @@
+from odoo import api, models
+
+
+class ReportRoomBookingMonthly(models.AbstractModel):
+    """Penyedia data untuk template PDF 'room_booking.report_monthly'.
+    Nama model harus 'report.' + nama laporan agar Odoo menemukannya otomatis."""
+    _name = 'report.room_booking.report_monthly'
+    _description = 'Laporan Penggunaan Ruangan (PDF)'
+
+    @api.model
+    def _get_report_values(self, docids, data=None):
+        wizards = self.env['room.booking.monthly.wizard'].browse(docids)
+        return {
+            'doc_ids': docids,
+            'doc_model': 'room.booking.monthly.wizard',
+            'docs': wizards,
+            'data': {wiz.id: wiz._get_report_data() for wiz in wizards},
+            'printed_by': self.env.user.name,
+        }

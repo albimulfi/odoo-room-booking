@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_monthly" model="ir.actions.report">
+        <field name="name">Laporan Penggunaan Ruangan</field>
+        <field name="model">room.booking.monthly.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">room_booking.report_monthly</field>
+        <field name="report_file">room_booking.report_monthly</field>
+        <field name="print_report_name">'Laporan Penggunaan Ruangan %s sd %s' % (object.date_from, object.date_to)</field>
+    </record>
+
+    <template id="report_monthly">
+        <t t-foreach="docs" t-as="o">
+            <t t-set="d" t-value="data[o.id]"/>
+            <t t-call="web.basic_layout">
+                <div class="page">
+                    <style>tr { page-break-inside: avoid; }</style>
+                    <div style="page-break-inside: avoid;">
+                    <h2 class="mb-1">Laporan Penggunaan Ruangan dan Fasilitas</h2>
+                    <p class="mb-4">Periode: <strong t-out="d['period_label']"/></p>
+
+                    <h4>1. Ringkasan</h4>
+                    <table class="table table-sm table-bordered mb-4">
+                        <tbody>
+                            <tr><td>Total pengajuan booking</td><td class="text-end" t-out="d['total']"/></tr>
+                            <tr><td>Disetujui (termasuk selesai dan tidak hadir)</td><td class="text-end" t-out="d['approved_total']"/></tr>
+                            <tr><td>Ditolak</td><td class="text-end" t-out="d['rejected']"/></tr>
+                            <tr><td>Dibatalkan</td><td class="text-end" t-out="d['cancelled']"/></tr>
+                            <tr><td>Masih menunggu persetujuan</td><td class="text-end" t-out="d['pending']"/></tr>
+                            <tr><td>Selesai (hadir)</td><td class="text-end" t-out="d['done']"/></tr>
+                            <tr><td>Tidak hadir</td><td class="text-end" t-out="d['no_show']"/></tr>
+                            <tr><td><strong>Tingkat kehadiran</strong></td><td class="text-end"><strong t-out="d['attendance_rate']"/></td></tr>
+                            <tr><td>Jam ruangan terpakai</td><td class="text-end"><span t-out="d['used_hours']"/> jam</td></tr>
+                        </tbody>
+                    </table>
+                    </div>
+
+                    <h4>2. Penggunaan per ruangan</h4>
+                    <t t-if="d['rooms']">
+                        <table class="table table-sm table-bordered mb-2">
+                            <thead>
+                                <tr>
+                                    <th>Ruangan</th>
+                                    <th>Tipe</th>
+                                    <th class="text-end">Kapasitas</th>
+                                    <th class="text-end">Booking</th>
+                                    <th class="text-end">Jam</th>
+                                    <th class="text-end">Rata-rata peserta</th>
+                                    <th class="text-end">Keterisian</th>
+                                    <th class="text-end">Kehadiran</th>
+                                    <th>Catatan</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="d['rooms']" t-as="r">
+                                    <td t-out="r['name']"/>
+                                    <td t-out="r['type']"/>
+                                    <td class="text-end" t-out="r['capacity']"/>
+                                    <td class="text-end" t-out="r['bookings']"/>
+                                    <td class="text-end" t-out="r['hours']"/>
+                                    <td class="text-end" t-out="r['avg_attendees']"/>
+                                    <td class="text-end" t-out="r['usage']"/>
+                                    <td class="text-end" t-out="r['attendance']"/>
+                                    <td t-out="r['verdict']"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </t>
+                    <p t-else="">Tidak ada ruangan yang terpakai pada periode ini.</p>
+                    <p t-if="d['unused_rooms']" class="mb-4">
+                        <strong>Tidak dipakai sama sekali:</strong> <span t-out="', '.join(d['unused_rooms'])"/>.
+                    </p>
+
+                    <div style="page-break-inside: avoid;">
+                    <h4>3. Organisasi / unit teratas</h4>
+                    <table class="table table-sm table-bordered mb-4" t-if="d['organizations']">
+                        <thead><tr><th>Organisasi / unit</th><th class="text-end">Booking</th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="d['organizations']" t-as="g">
+                                <td t-out="g['name']"/><td class="text-end" t-out="g['bookings']"/>
+                            </tr>
+                        </tbody>
+                    </table>
+                    </div>
+
+                    <div style="page-break-inside: avoid;">
+                    <h4>4. Kategori keperluan</h4>
+                    <table class="table table-sm table-bordered mb-4" t-if="d['purposes']">
+                        <thead><tr><th>Kategori</th><th class="text-end">Booking</th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="d['purposes']" t-as="p">
+                                <td t-out="p['name']"/><td class="text-end" t-out="p['bookings']"/>
+                            </tr>
+                        </tbody>
+                    </table>
+                    </div>
+
+                    <div style="page-break-inside: avoid;">
+                    <h4>5. Jam tersibuk</h4>
+                    <table class="table table-sm table-bordered mb-4" t-if="d['peak']">
+                        <thead><tr><th>Hari dan jam mulai</th><th class="text-end">Booking</th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="d['peak']" t-as="k">
+                                <td t-out="k['label']"/><td class="text-end" t-out="k['bookings']"/>
+                            </tr>
+                        </tbody>
+                    </table>
+                    </div>
+
+                    <h5>Cara membaca laporan</h5>
+                    <ul class="small">
+                        <li><strong>Tingkat kehadiran</strong> = booking selesai dibagi (selesai + tidak hadir).</li>
+                        <li><strong>Keterisian</strong> = rata-rata jumlah peserta terdaftar dibagi kapasitas ruangan, dari booking Disetujui dan Selesai.</li>
+                        <li>Catatan kapasitas: di bawah <span t-out="d['low_threshold']"/> dianggap terlalu besar, di atas <span t-out="d['high_threshold']"/> dianggap hampir penuh. Ruangan dengan kurang dari <span t-out="d['min_sample']"/> booking ditandai "Data belum cukup".</li>
+                        <li>Jam tersibuk dihitung dari booking Disetujui dan Selesai menurut waktu mulai.</li>
+                    </ul>
+                    <p class="text-muted small">
+                        Dicetak oleh <span t-out="printed_by"/> pada <span t-out="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y %H:%M')"/>.
+                    </p>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>
