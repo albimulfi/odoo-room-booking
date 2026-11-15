@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="room_booking_monthly_wizard_view_form" model="ir.ui.view">
+        <field name="name">room.booking.monthly.wizard.form</field>
+        <field name="model">room.booking.monthly.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Laporan Penggunaan Ruangan">
+                <group>
+                    <field name="date_from"/>
+                    <field name="date_to"/>
+                </group>
+                <p class="text-muted">
+                    Bawaan: seluruh bulan lalu. Ubah tanggal untuk periode lain (maksimal satu tahun).
+                </p>
+                <footer>
+                    <button name="action_print" string="Cetak PDF" type="object" class="btn-primary"/>
+                    <button string="Tutup" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="room_booking_monthly_wizard_action" model="ir.actions.act_window">
+        <field name="name">Laporan Bulanan (PDF)</field>
+        <field name="res_model">room.booking.monthly.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

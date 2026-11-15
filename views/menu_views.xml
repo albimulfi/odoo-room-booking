@@ -40,4 +40,7 @@
     <menuitem id="menu_room_booking_report_busy" name="Jam Tersibuk" parent="menu_room_booking_reports"
               action="room_booking_report_busy_action" sequence="20"/>
 
+    <menuitem id="menu_room_booking_report_monthly" name="Laporan Bulanan (PDF)" parent="menu_room_booking_reports"
+              action="room_booking_monthly_wizard_action" sequence="30"/>
+
 </odoo>
