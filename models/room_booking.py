@@ -45,6 +45,9 @@ class RoomBooking(models.Model):
         related='user_id.room_campus_role', string='Jenis Pemohon', store=True)
     requester_number = fields.Char(related='user_id.room_campus_number', string='NIM / NIP')
     can_approve = fields.Boolean(compute='_compute_can_approve')
+    attendee_ids = fields.One2many('room.booking.attendee', 'booking_id', string='Peserta Hadir')
+    attendee_count = fields.Integer(string='Peserta Hadir', compute='_compute_attendee_count')
+    over_registered = fields.Boolean(string='Melebihi Jumlah Terdaftar', compute='_compute_attendee_count')
     state = fields.Selection([
         ('draft', 'Draft'),
         ('submitted', 'Diajukan'),
@@ -104,6 +107,12 @@ class RoomBooking(models.Model):
     def _compute_can_approve(self):
         for rec in self:
             rec.can_approve = rec._can_approve()
+
+    @api.depends('attendee_ids', 'attendees')
+    def _compute_attendee_count(self):
+        for rec in self:
+            rec.attendee_count = len(rec.attendee_ids)
+            rec.over_registered = rec.attendee_count > rec.attendees
 
     # ------------------------------------------------------------------
     # Constraints (aturan bisnis)
