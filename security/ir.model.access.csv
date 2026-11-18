@@ -13,3 +13,4 @@ access_room_availability_wizard_user,room.availability.wizard.user,model_room_av
 access_room_booking_report_approver,room.booking.report.approver,model_room_booking_report,group_room_booking_approver,1,0,0,0
 access_room_booking_dashboard_approver,room.booking.dashboard.approver,model_room_booking_dashboard,group_room_booking_approver,1,1,1,1
 access_room_booking_monthly_wizard_approver,room.booking.monthly.wizard.approver,model_room_booking_monthly_wizard,group_room_booking_approver,1,1,1,1
+access_room_booking_attendee_user,room.booking.attendee.user,model_room_booking_attendee,group_room_booking_user,1,1,1,1

@@ -40,4 +40,21 @@
         <field name="domain_force">[(1, '=', 1)]</field>
         <field name="groups" eval="[(4, ref('group_room_booking_approver'))]"/>
     </record>
+
+        <!-- Pengguna hanya mengelola peserta pada booking miliknya -->
+    <record id="rule_room_booking_attendee_user_own" model="ir.rule">
+        <field name="name">Peserta hadir: pengguna hanya pada booking miliknya</field>
+        <field name="model_id" ref="model_room_booking_attendee"/>
+        <field name="domain_force">[('booking_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_room_booking_user'))]"/>
+    </record>
+
+    <!-- Approver (dan Admin Fasilitas) dapat mengakses semua -->
+    <record id="rule_room_booking_attendee_approver_all" model="ir.rule">
+        <field name="name">Peserta hadir: approver melihat semua</field>
+        <field name="model_id" ref="model_room_booking_attendee"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_room_booking_approver'))]"/>
+    </record>
+
 </odoo>
