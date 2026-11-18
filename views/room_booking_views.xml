@@ -81,6 +81,24 @@
                     <group string="Catatan">
                         <field name="notes" nolabel="1" readonly="state not in ('draft', 'submitted')"/>
                     </group>
+                    <notebook>
+                        <page string="Kehadiran Peserta" name="attendance" invisible="state not in ('approved', 'done')">
+                            <group>
+                                <field name="attendee_count"/>
+                                <field name="over_registered" invisible="1"/>
+                            </group>
+                            <div class="alert alert-warning" role="alert" invisible="not over_registered">
+                                Jumlah peserta yang hadir melebihi jumlah yang didaftarkan.
+                            </div>
+                            <field name="attendee_ids" nolabel="1">
+                                <tree editable="bottom">
+                                    <field name="name"/>
+                                    <field name="identifier"/>
+                                    <field name="checkin_datetime"/>
+                                </tree>
+                            </field>
+                        </page>
+                    </notebook>
                 </sheet>
                 <div class="oe_chatter">
                     <field name="message_follower_ids"/>
