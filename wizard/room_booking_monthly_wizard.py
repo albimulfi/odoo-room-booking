@@ -93,6 +93,7 @@ class RoomBookingMonthlyWizard(models.TransientModel):
         base = [('start_datetime', '>=', start), ('start_datetime', '<', end)]
         used = base + [('state', 'in', USED_STATES)]
         granted = base + [('state', 'in', GRANTED_STATES)]
+        done_base = base + [('state', '=', 'done')]
 
         # 1) Ringkasan
         by_state = dict(Report._read_group(base, ['state'], ['nbr:sum']))
@@ -104,6 +105,10 @@ class RoomBookingMonthlyWizard(models.TransientModel):
         attendance_by_room = {
             room.id: rate for room, rate in Report._read_group(
                 base + [('state', 'in', ('done', 'no_show'))], ['room_id'], ['attendance_rate:avg'])}
+        done_base = base + [('state', '=', 'done')]
+        present_by_room = {
+            room.id: avg for room, avg in Report._read_group(
+                done_base, ['room_id'], ['present_count:avg'])}
         room_types = dict(ROOM_TYPES)
         rooms, used_room_ids = [], set()
         for room, bookings, hours, attendees, usage in Report._read_group(
@@ -116,7 +121,8 @@ class RoomBookingMonthlyWizard(models.TransientModel):
                 'capacity': room.capacity,
                 'bookings': bookings,
                 'hours': fmt_num(hours or 0.0),
-                'avg_attendees': fmt_num(attendees or 0.0),
+                'avg_registered': fmt_num(attendees or 0.0),
+                'avg_present': fmt_num(present_by_room[room.id]) if room.id in present_by_room else '-',
                 'usage': fmt_pct(usage),
                 'attendance': fmt_pct(attendance_by_room.get(room.id)),
                 'verdict': self._capacity_verdict(usage, bookings),

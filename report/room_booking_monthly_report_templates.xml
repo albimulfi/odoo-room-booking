@@ -45,7 +45,8 @@
                                     <th class="text-end">Kapasitas</th>
                                     <th class="text-end">Booking</th>
                                     <th class="text-end">Jam</th>
-                                    <th class="text-end">Rata-rata peserta</th>
+                                    <th class="text-end">Rata-rata Terdaftar</th>
+                                    <th class="text-end">Rata-rata Hadir</th>
                                     <th class="text-end">Keterisian</th>
                                     <th class="text-end">Kehadiran</th>
                                     <th>Catatan</th>
@@ -58,7 +59,8 @@
                                     <td class="text-end" t-out="r['capacity']"/>
                                     <td class="text-end" t-out="r['bookings']"/>
                                     <td class="text-end" t-out="r['hours']"/>
-                                    <td class="text-end" t-out="r['avg_attendees']"/>
+                                    <td class="text-end" t-out="r['avg_registered']"/>
+                                    <td class="text-end" t-out="r['avg_present']"/>
                                     <td class="text-end" t-out="r['usage']"/>
                                     <td class="text-end" t-out="r['attendance']"/>
                                     <td t-out="r['verdict']"/>
