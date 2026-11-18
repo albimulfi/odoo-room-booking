@@ -7,6 +7,8 @@
             <pivot string="Analisis Booking">
                 <field name="room_id" type="row"/>
                 <field name="nbr" type="measure"/>
+                <field name="attendees" type="measure"/>
+                <field name="present_count" type="measure"/>
                 <field name="hours" type="measure"/>
                 <field name="attendance_rate" type="measure" widget="percentage"/>
                 <field name="capacity_usage" type="measure" widget="percentage"/>

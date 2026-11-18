@@ -46,7 +46,7 @@ class RoomBooking(models.Model):
     requester_number = fields.Char(related='user_id.room_campus_number', string='NIM / NIP')
     can_approve = fields.Boolean(compute='_compute_can_approve')
     attendee_ids = fields.One2many('room.booking.attendee', 'booking_id', string='Peserta Hadir')
-    attendee_count = fields.Integer(string='Peserta Hadir', compute='_compute_attendee_count')
+    attendee_count = fields.Integer(string='Jumlah Peserta Hadir', compute='_compute_attendee_count')
     over_registered = fields.Boolean(string='Melebihi Jumlah Terdaftar', compute='_compute_attendee_count')
     state = fields.Selection([
         ('draft', 'Draft'),

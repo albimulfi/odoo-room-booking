@@ -56,6 +56,7 @@ class RoomBookingReport(models.Model):
     nbr = fields.Integer(string='Jumlah Booking', readonly=True)
     hours = fields.Float(string='Jam Terpakai', readonly=True)
     attendees = fields.Integer(string='Jumlah Peserta', readonly=True)
+    present_count = fields.Integer(string='Peserta Hadir', readonly=True)
     room_capacity = fields.Integer(string='Kapasitas Ruangan', readonly=True, group_operator='avg')
     attended = fields.Integer(string='Hadir', readonly=True)
     no_show = fields.Integer(string='Tidak Hadir (jumlah)', readonly=True)
@@ -87,15 +88,23 @@ class RoomBookingReport(models.Model):
                     1 AS nbr,
                     (EXTRACT(EPOCH FROM (b.end_datetime - b.start_datetime)) / 3600.0)::float AS hours,
                     b.attendees AS attendees,
+                    COALESCE(a.cnt, 0) AS present_count,
                     r.capacity AS room_capacity,
                     CASE WHEN b.state = 'done' THEN 1 ELSE 0 END AS attended,
                     CASE WHEN b.state = 'no_show' THEN 1 ELSE 0 END AS no_show,
                     CASE WHEN b.state = 'done' THEN 1.0::float
                          WHEN b.state = 'no_show' THEN 0.0::float END AS attendance_rate,
                     CASE WHEN b.state IN ('approved', 'done') AND r.capacity > 0
-                         THEN (b.attendees::float / r.capacity) END AS capacity_usage
+                         THEN (CASE WHEN b.state = 'done' AND COALESCE(a.cnt, 0) > 0
+                                    THEN a.cnt ELSE b.attendees END)::float / r.capacity
+                    END AS capacity_usage
                 FROM room_booking b
                 JOIN room_room r ON r.id = b.room_id
+                LEFT JOIN (
+                    SELECT booking_id, COUNT(*) AS cnt
+                    FROM room_booking_attendee
+                    GROUP BY booking_id
+                ) a ON a.booking_id = b.id
                 WHERE b.state != 'draft'
             )
         """ % {'table': self._table, 'tz': tz})
