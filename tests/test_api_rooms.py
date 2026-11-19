@@ -1,0 +1,95 @@
+import json
+from datetime import datetime, timedelta
+from urllib.parse import urlencode
+
+from odoo.tests import HttpCase, tagged
+
+
+@tagged('post_install', '-at_install')
+class TestRoomBookingApiRooms(HttpCase):
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.password = 'Rahasia#12345'
+        cls.user = cls.env['res.users'].with_context(no_reset_password=True).create({
+            'name': 'Mahasiswa Ruangan', 'login': 'mhs_rooms@kampus.test', 'password': cls.password,
+            'groups_id': [(6, 0, [cls.env.ref('room_booking.group_room_booking_user').id])],
+        })
+        Room = cls.env['room.room']
+        cls.room_a = Room.create({'name': 'API Ruang A', 'code': 'API-A', 'capacity': 10,
+                                  'room_type': 'meeting_room', 'opening_hour': 0.0, 'closing_hour': 24.0})
+        cls.room_b = Room.create({'name': 'API Aula B', 'code': 'API-B', 'capacity': 30,
+                                  'room_type': 'hall', 'opening_hour': 0.0, 'closing_hour': 24.0})
+        # 1 Des 2026 pukul 09:00-11:00 WIB = 02:00-04:00 UTC, ruang A terisi
+        start = datetime(2026, 12, 1, 2)
+        booking = cls.env['room.booking'].with_context(mail_notrack=True).create({
+            'room_id': cls.room_a.id, 'user_id': cls.user.id, 'purpose': 'Tes API',
+            'attendees': 5, 'start_datetime': start, 'end_datetime': start + timedelta(hours=2)})
+        booking.write({'state': 'approved'})
+
+    def _login(self):
+        res = self.url_open(
+            '/api/v1/auth/login',
+            data=json.dumps({'login': self.user.login, 'password': self.password, 'db': self.env.cr.dbname}),
+            headers={'Content-Type': 'application/json'})
+        self.assertEqual(res.status_code, 200)
+
+    def _get(self, path, **params):
+        url = path + ('?' + urlencode(params) if params else '')
+        return self.url_open(url, allow_redirects=False)
+
+    def test_rooms_require_login(self):
+        res = self._get('/api/v1/rooms')
+        self.assertEqual(res.status_code, 401)
+        self.assertEqual(res.json()['error']['code'], 'unauthorized')
+
+    def test_list_filters(self):
+        self._login()
+        data = self._get('/api/v1/rooms', q='API ').json()['data']
+        self.assertEqual({r['code'] for r in data['items']}, {'API-A', 'API-B'})
+        data = self._get('/api/v1/rooms', q='API ', min_capacity=20).json()['data']
+        self.assertEqual([r['code'] for r in data['items']], ['API-B'])
+        data = self._get('/api/v1/rooms', q='API ', room_type='meeting_room').json()['data']
+        self.assertEqual([r['code'] for r in data['items']], ['API-A'])
+        self.assertEqual(self._get('/api/v1/rooms', room_type='tidak_ada').status_code, 400)
+
+    def test_detail_and_not_found(self):
+        self._login()
+        res = self._get('/api/v1/rooms/%d' % self.room_a.id)
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()['data']['opening_time'], '00:00')
+        self.assertEqual(self._get('/api/v1/rooms/99999999').status_code, 404)
+
+    def test_available_excludes_booked_room(self):
+        self._login()
+        # waktu tanpa offset dianggap zona waktu pengguna (Asia/Jakarta)
+        res = self._get('/api/v1/rooms/available', start='2026-12-01T09:30', end='2026-12-01T10:30')
+        self.assertEqual(res.status_code, 200)
+        codes = {r['code'] for r in res.json()['data']['items']}
+        self.assertNotIn('API-A', codes)
+        self.assertIn('API-B', codes)
+
+    def test_available_after_booking_ends(self):
+        self._login()
+        res = self._get('/api/v1/rooms/available', start='2026-12-01T11:00', end='2026-12-01T12:00')
+        codes = {r['code'] for r in res.json()['data']['items']}
+        self.assertIn('API-A', codes)
+
+    def test_available_validation(self):
+        self._login()
+        self.assertEqual(self._get('/api/v1/rooms/available').status_code, 400)
+        res = self._get('/api/v1/rooms/available', start='2026-12-01T12:00', end='2026-12-01T10:00')
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(res.json()['error']['code'], 'invalid_range')
+
+    def test_slots_hide_requester(self):
+        self._login()
+        res = self._get('/api/v1/rooms/%d/slots' % self.room_a.id,
+                        date_from='2026-12-01', date_to='2026-12-02')
+        self.assertEqual(res.status_code, 200)
+        items = res.json()['data']['items']
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]['status'], 'approved')
+        self.assertEqual(items[0]['start'], '2026-12-01T09:00+07:00')
+        self.assertFalse({'user', 'user_id', 'purpose', 'requester'} & set(items[0]))
