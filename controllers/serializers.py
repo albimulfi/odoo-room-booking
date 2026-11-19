@@ -1,3 +1,4 @@
+from ..models.room_booking import PURPOSE_TYPES
 from ..models.room_room import ROOM_TYPES
 from .api_base import format_hour
 
@@ -21,3 +22,36 @@ def room_to_dict(room, detail=False):
     if detail:
         data['description'] = room.description or None
     return data
+
+
+PURPOSE_LABELS = dict(PURPOSE_TYPES)
+
+
+def booking_to_dict(booking):
+    state_labels = dict(booking._fields['state'].selection)
+    org = booking.organization_id
+    return {
+        'id': booking.id,
+        'reference': booking.name,
+        'room': {
+            'id': booking.room_id.id,
+            'code': booking.room_id.code,
+            'name': booking.room_id.name,
+        },
+        'start': format_datetime(booking.start_datetime),
+        'end': format_datetime(booking.end_datetime),
+        'duration_hours': booking.duration,
+        'purpose': booking.purpose,
+        'purpose_type': booking.purpose_type,
+        'purpose_type_label': PURPOSE_LABELS.get(booking.purpose_type),
+        'organization': {'id': org.id, 'name': org.name} if org else None,
+        'attendees': booking.attendees,
+        'notes': booking.notes or None,
+        'state': booking.state,
+        'state_label': state_labels.get(booking.state),
+        'reject_reason': booking.reject_reason or None,
+        'submitted_at': format_datetime(booking.submitted_datetime),
+        'checked_in_at': format_datetime(booking.check_in_datetime),
+        'can_submit': booking.state == 'draft',
+        'can_cancel': booking.state in ('draft', 'submitted', 'approved'),
+    }

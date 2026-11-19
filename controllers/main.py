@@ -2,11 +2,12 @@ from odoo import fields, http
 from odoo.exceptions import AccessDenied
 from odoo.http import request
 
+from ..models.room_booking import PURPOSE_TYPES
 from ..models.room_room import ROOM_TYPES
 from .api_base import (
     ApiError, api_endpoint, format_datetime, get_int, get_int_list,
-    get_json_body, json_ok, parse_datetime)
-from .serializers import room_to_dict
+    get_json_body, json_ok, parse_datetime, require_json_content_type)
+from .serializers import booking_to_dict, room_to_dict
 
 API_VERSION = '1'
 API_PREFIX = '/api/v1'
@@ -165,4 +166,17 @@ class RoomBookingApi(http.Controller):
                 'status': slot.state,
                 'status_label': labels.get(slot.state),
             } for slot in slots],
+        })
+
+    @http.route(API_PREFIX + '/meta', type='http', auth='public', methods=['GET'], csrf=False)
+    @api_endpoint()
+    def meta(self):
+        env = request.env
+        return json_ok({
+            'room_types': [{'value': key, 'label': label} for key, label in ROOM_TYPES],
+            'purpose_types': [{'value': key, 'label': label} for key, label in PURPOSE_TYPES],
+            'booking_states': [
+                {'value': key, 'label': label} for key, label in env['room.booking']._fields['state'].selection],
+            'organizations': [{'id': org.id, 'name': org.name} for org in env['room.organization'].search([])],
+            'facilities': [{'id': tag.id, 'name': tag.name} for tag in env['room.facility.tag'].search([])],
         })

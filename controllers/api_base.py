@@ -29,10 +29,16 @@ def json_error(code, message, status=400):
         {'ok': False, 'error': {'code': code, 'message': message}}, status=status)
 
 
-def get_json_body():
-    """Baca body permintaan sebagai objek JSON; Content-Type wajib application/json."""
+def require_json_content_type():
+    """Tolak permintaan non-JSON. Ini sekaligus pengaman CSRF: situs lain tidak bisa
+    mengirim application/json lintas situs tanpa izin CORS."""
     if request.httprequest.mimetype != 'application/json':
         raise ApiError('unsupported_media_type', 'Content-Type harus application/json.', 415)
+
+
+def get_json_body():
+    """Baca body permintaan sebagai objek JSON."""
+    require_json_content_type()
     try:
         body = request.get_json_data()
     except Exception:
