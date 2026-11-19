@@ -105,3 +105,64 @@ class RoomBookingApi(http.Controller):
     @api_endpoint()
     def room_detail(self, room_id):
         return json_ok(room_to_dict(self._get_room(room_id), detail=True))
+
+    @http.route(API_PREFIX + '/rooms/available', type='http', auth='public', methods=['GET'], csrf=False)
+    @api_endpoint()
+    def rooms_available(self, **params):
+        start = parse_datetime(params.get('start'), 'start')
+        end = parse_datetime(params.get('end'), 'end')
+        if end <= start:
+            raise ApiError('invalid_range', 'Waktu selesai harus setelah waktu mulai.')
+        attendees = get_int(params, 'attendees', default=1, minimum=1)
+        # Memakai ulang logika wizard "Cari Ruangan Kosong": record sementara (new) di memori,
+        # tidak ada yang disimpan ke database.
+        wizard = request.env['room.availability.wizard'].new({
+            'start_datetime': start,
+            'end_datetime': end,
+            'attendees': attendees,
+            'room_type': self._get_room_type(params),
+            'facility_tag_ids': [(6, 0, get_int_list(params, 'facility_ids'))],
+        })
+        rooms = wizard.available_room_ids._origin
+        return json_ok({
+            'start': format_datetime(start),
+            'end': format_datetime(end),
+            'total': len(rooms),
+            'items': [room_to_dict(room) for room in rooms],
+        })
+
+    @http.route(API_PREFIX + '/rooms/<int:room_id>/slots', type='http', auth='public',
+                methods=['GET'], csrf=False)
+    @api_endpoint()
+    def room_slots(self, room_id, **params):
+        room = self._get_room(room_id)
+        if params.get('date_from'):
+            date_from = parse_datetime(params['date_from'], 'date_from')
+        else:
+            date_from = fields.Datetime.now()
+        if params.get('date_to'):
+            date_to = parse_datetime(params['date_to'], 'date_to')
+        else:
+            date_to = fields.Datetime.add(date_from, days=7)
+        if date_to <= date_from:
+            raise ApiError('invalid_range', 'date_to harus setelah date_from.')
+        if (date_to - date_from).days > 62:
+            raise ApiError('invalid_range', 'Rentang maksimal 62 hari.')
+        # Model slot adalah SQL view tanpa data pemesan, jadi aman dibaca semua pengguna.
+        slots = request.env['room.booking.slot'].search([
+            ('room_id', '=', room.id),
+            ('start_datetime', '<', date_to),
+            ('end_datetime', '>', date_from),
+        ], order='start_datetime')
+        labels = {'approved': 'Terisi', 'submitted': 'Menunggu persetujuan'}
+        return json_ok({
+            'room_id': room.id,
+            'date_from': format_datetime(date_from),
+            'date_to': format_datetime(date_to),
+            'items': [{
+                'start': format_datetime(slot.start_datetime),
+                'end': format_datetime(slot.end_datetime),
+                'status': slot.state,
+                'status_label': labels.get(slot.state),
+            } for slot in slots],
+        })
