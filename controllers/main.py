@@ -257,3 +257,21 @@ class RoomBookingApi(http.Controller):
     @api_endpoint()
     def booking_detail(self, booking_id):
         return json_ok(booking_to_dict(self._get_booking(booking_id)))
+
+    @http.route(API_PREFIX + '/bookings/<int:booking_id>/submit', type='http', auth='public',
+                methods=['POST'], csrf=False)
+    @api_endpoint()
+    def booking_submit(self, booking_id):
+        require_json_content_type()
+        booking = self._get_booking(booking_id)
+        booking.action_submit()
+        return json_ok(booking_to_dict(booking))
+
+    @http.route(API_PREFIX + '/bookings/<int:booking_id>/cancel', type='http', auth='public',
+                methods=['POST'], csrf=False)
+    @api_endpoint()
+    def booking_cancel(self, booking_id):
+        require_json_content_type()
+        booking = self._get_booking(booking_id)
+        booking.action_cancel()
+        return json_ok(booking_to_dict(booking))
