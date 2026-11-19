@@ -1,5 +1,8 @@
 import functools
 import logging
+from datetime import datetime
+
+import pytz
 
 from odoo.exceptions import AccessError, MissingError, UserError
 from odoo.http import request
@@ -67,3 +70,70 @@ def api_endpoint(login_required=True):
                 return json_error('server_error', 'Terjadi kesalahan pada server.', 500)
         return wrapper
     return decorator
+
+
+DEFAULT_TZ = 'Asia/Jakarta'
+
+
+def _user_tz():
+    try:
+        return pytz.timezone(request.env.user.tz or DEFAULT_TZ)
+    except pytz.UnknownTimeZoneError:
+        return pytz.timezone(DEFAULT_TZ)
+
+
+def parse_datetime(value, name='waktu'):
+    """ISO 8601 -> datetime UTC tanpa zona (format yang dipakai database Odoo).
+    Tanpa offset, waktu dianggap berada di zona waktu pengguna."""
+    if not isinstance(value, str) or not value.strip():
+        raise ApiError('invalid_datetime', 'Parameter %s wajib diisi (format ISO 8601).' % name)
+    value = value.strip().replace('Z', '+00:00')
+    # Tanda '+' pada URL yang tidak di-encode terbaca sebagai spasi: pulihkan.
+    if 'T' in value and ' ' in value.split('T', 1)[1]:
+        value = value.replace(' ', '+')
+    try:
+        dt = datetime.fromisoformat(value)
+    except ValueError:
+        raise ApiError('invalid_datetime', 'Parameter %s bukan tanggal/waktu ISO 8601 yang valid.' % name)
+    if dt.tzinfo is None:
+        dt = _user_tz().localize(dt)
+    return dt.astimezone(pytz.utc).replace(tzinfo=None)
+
+
+def format_datetime(dt):
+    """datetime UTC dari database -> teks ISO 8601 di zona waktu pengguna."""
+    if not dt:
+        return None
+    return pytz.utc.localize(dt).astimezone(_user_tz()).isoformat(timespec='minutes')
+
+
+def format_hour(value):
+    """Jam bentuk desimal (8.5) -> '08:30'."""
+    hours, minutes = divmod(int(round(value * 60)), 60)
+    return '%02d:%02d' % (hours, minutes)
+
+
+def get_int(params, name, default=None, minimum=None, maximum=None):
+    raw = params.get(name)
+    if raw in (None, ''):
+        return default
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        raise ApiError('invalid_parameter', 'Parameter %s harus berupa bilangan bulat.' % name)
+    if minimum is not None and value < minimum:
+        raise ApiError('invalid_parameter', 'Parameter %s minimal %s.' % (name, minimum))
+    if maximum is not None and value > maximum:
+        raise ApiError('invalid_parameter', 'Parameter %s maksimal %s.' % (name, maximum))
+    return value
+
+
+def get_int_list(params, name):
+    """'1,2,3' -> [1, 2, 3]"""
+    raw = params.get(name)
+    if not raw:
+        return []
+    try:
+        return [int(part) for part in str(raw).split(',') if part.strip()]
+    except ValueError:
+        raise ApiError('invalid_parameter', 'Parameter %s harus berupa daftar angka dipisah koma.' % name)
