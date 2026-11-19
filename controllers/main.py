@@ -43,6 +43,13 @@ class RoomBookingApi(http.Controller):
             raise ApiError('not_found', 'Ruangan tidak ditemukan.', 404)
         return room
 
+    @staticmethod
+    def _get_booking(booking_id):
+        booking = request.env['room.booking'].search([('id', '=', booking_id)], limit=1)
+        if not booking:
+            raise ApiError('not_found', 'Booking tidak ditemukan.', 404)
+        return booking
+
     @http.route(API_PREFIX + '/ping', type='http', auth='public', methods=['GET'], csrf=False)
     @api_endpoint(login_required=False)
     def ping(self):
@@ -180,3 +187,73 @@ class RoomBookingApi(http.Controller):
             'organizations': [{'id': org.id, 'name': org.name} for org in env['room.organization'].search([])],
             'facilities': [{'id': tag.id, 'name': tag.name} for tag in env['room.facility.tag'].search([])],
         })
+
+    @http.route(API_PREFIX + '/bookings', type='http', auth='public', methods=['POST'], csrf=False)
+    @api_endpoint()
+    def booking_create(self):
+        body = get_json_body()
+        room_id = get_int(body, 'room_id', minimum=1)
+        if not room_id:
+            raise ApiError('missing_field', 'room_id wajib diisi.')
+        room = self._get_room(room_id)
+        start = parse_datetime(body.get('start'), 'start')
+        end = parse_datetime(body.get('end'), 'end')
+        purpose = (body.get('purpose') or '').strip()
+        if not purpose:
+            raise ApiError('missing_field', 'purpose (nama kegiatan) wajib diisi.')
+        purpose_type = body.get('purpose_type') or 'other'
+        if purpose_type not in dict(PURPOSE_TYPES):
+            raise ApiError('invalid_parameter', 'purpose_type tidak dikenal. Lihat /api/v1/meta.')
+        submit = body.get('submit', True)
+        if not isinstance(submit, bool):
+            raise ApiError('invalid_parameter', 'submit harus true atau false.')
+        vals = {
+            'room_id': room.id,
+            'start_datetime': start,
+            'end_datetime': end,
+            'purpose': purpose,
+            'purpose_type': purpose_type,
+            'attendees': get_int(body, 'attendees', default=1, minimum=1),
+            'notes': (body.get('notes') or '').strip() or False,
+        }
+        org_id = get_int(body, 'organization_id', minimum=1)
+        if org_id:
+            org = request.env['room.organization'].search([('id', '=', org_id)], limit=1)
+            if not org:
+                raise ApiError('not_found', 'Organisasi tidak ditemukan.', 404)
+            vals['organization_id'] = org.id
+        # Pemohon selalu pengguna yang sedang login (user_id tidak bisa diisi dari luar).
+        booking = request.env['room.booking'].create(vals)
+        if submit:
+            booking.action_submit()
+        return json_ok(booking_to_dict(booking), status=201)
+
+    @http.route(API_PREFIX + '/bookings', type='http', auth='public', methods=['GET'], csrf=False)
+    @api_endpoint()
+    def booking_list(self, **params):
+        # "Booking saya": selalu milik pengguna yang login, termasuk bila ia approver.
+        domain = [('user_id', '=', request.env.user.id)]
+        Booking = request.env['room.booking']
+        state = params.get('state')
+        if state:
+            if state not in dict(Booking._fields['state'].selection):
+                raise ApiError('invalid_parameter', 'state tidak dikenal. Lihat /api/v1/meta.')
+            domain.append(('state', '=', state))
+        if params.get('date_from'):
+            domain.append(('start_datetime', '>=', parse_datetime(params['date_from'], 'date_from')))
+        if params.get('date_to'):
+            domain.append(('start_datetime', '<', parse_datetime(params['date_to'], 'date_to')))
+        limit = get_int(params, 'limit', default=50, minimum=1, maximum=100)
+        offset = get_int(params, 'offset', default=0, minimum=0)
+        return json_ok({
+            'items': [booking_to_dict(b) for b in Booking.search(domain, limit=limit, offset=offset)],
+            'total': Booking.search_count(domain),
+            'limit': limit,
+            'offset': offset,
+        })
+
+    @http.route(API_PREFIX + '/bookings/<int:booking_id>', type='http', auth='public',
+                methods=['GET'], csrf=False)
+    @api_endpoint()
+    def booking_detail(self, booking_id):
+        return json_ok(booking_to_dict(self._get_booking(booking_id)))
