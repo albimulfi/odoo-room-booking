@@ -1,8 +1,12 @@
-from odoo import http
+from odoo import fields, http
 from odoo.exceptions import AccessDenied
 from odoo.http import request
 
-from .api_base import ApiError, api_endpoint, get_json_body, json_ok
+from ..models.room_room import ROOM_TYPES
+from .api_base import (
+    ApiError, api_endpoint, format_datetime, get_int, get_int_list,
+    get_json_body, json_ok, parse_datetime)
+from .serializers import room_to_dict
 
 API_VERSION = '1'
 API_PREFIX = '/api/v1'
@@ -23,6 +27,20 @@ class RoomBookingApi(http.Controller):
             'campus_number': user.room_campus_number or None,
             'is_approver': user.has_group('room_booking.group_room_booking_approver'),
         }
+
+    @staticmethod
+    def _get_room_type(params):
+        room_type = params.get('room_type') or False
+        if room_type and room_type not in dict(ROOM_TYPES):
+            raise ApiError('invalid_parameter', 'room_type tidak dikenal. Pilihan: %s.' % ', '.join(dict(ROOM_TYPES)))
+        return room_type
+
+    @staticmethod
+    def _get_room(room_id):
+        room = request.env['room.room'].search([('id', '=', room_id)], limit=1)
+        if not room:
+            raise ApiError('not_found', 'Ruangan tidak ditemukan.', 404)
+        return room
 
     @http.route(API_PREFIX + '/ping', type='http', auth='public', methods=['GET'], csrf=False)
     @api_endpoint(login_required=False)
@@ -57,3 +75,33 @@ class RoomBookingApi(http.Controller):
     @api_endpoint()
     def me(self):
         return json_ok(self._profile(request.env.user))
+
+    @http.route(API_PREFIX + '/rooms', type='http', auth='public', methods=['GET'], csrf=False)
+    @api_endpoint()
+    def rooms(self, **params):
+        domain = []
+        query = (params.get('q') or '').strip()
+        if query:
+            domain += ['|', ('name', 'ilike', query), ('code', 'ilike', query)]
+        room_type = self._get_room_type(params)
+        if room_type:
+            domain.append(('room_type', '=', room_type))
+        min_capacity = get_int(params, 'min_capacity', minimum=1)
+        if min_capacity:
+            domain.append(('capacity', '>=', min_capacity))
+        for tag_id in get_int_list(params, 'facility_ids'):   # semua fasilitas harus dimiliki
+            domain.append(('facility_tag_ids', 'in', [tag_id]))
+        limit = get_int(params, 'limit', default=50, minimum=1, maximum=100)
+        offset = get_int(params, 'offset', default=0, minimum=0)
+        Room = request.env['room.room']
+        return json_ok({
+            'items': [room_to_dict(room) for room in Room.search(domain, limit=limit, offset=offset)],
+            'total': Room.search_count(domain),
+            'limit': limit,
+            'offset': offset,
+        })
+
+    @http.route(API_PREFIX + '/rooms/<int:room_id>', type='http', auth='public', methods=['GET'], csrf=False)
+    @api_endpoint()
+    def room_detail(self, room_id):
+        return json_ok(room_to_dict(self._get_room(room_id), detail=True))
