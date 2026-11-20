@@ -3,7 +3,7 @@ import logging
 from datetime import datetime
 
 import pytz
-
+from psycopg2 import IntegrityError
 from odoo.exceptions import AccessError, MissingError, UserError
 from odoo.http import request
 
@@ -70,6 +70,13 @@ def api_endpoint(login_required=True):
             except UserError as exc:   # termasuk ValidationError (kapasitas, jam operasional, bentrok, dst.)
                 request.env.cr.rollback()
                 return json_error('validation_error', str(exc), 400)
+            except IntegrityError as exc:
+                request.env.cr.rollback()
+                if exc.pgcode == '23505':  # unique_violation, mis. NIM ganda pada satu booking
+                    return json_error(
+                        'duplicate', 'Data yang sama sudah ada (misalnya NIM / ID peserta sudah tercatat).', 409)
+                _logger.exception('IntegrityError pada API room_booking')
+                return json_error('server_error', 'Terjadi kesalahan pada server.', 500)
             except Exception:
                 request.env.cr.rollback()
                 _logger.exception('Error tak terduga pada API room_booking')

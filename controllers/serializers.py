@@ -1,6 +1,7 @@
 from ..models.room_booking import PURPOSE_TYPES
 from ..models.room_room import ROOM_TYPES
-from .api_base import format_hour
+from .api_base import format_datetime, format_hour
+from ..models.room_booking_attendee import ATTENDANCE_STATES
 
 TYPE_LABELS = dict(ROOM_TYPES)
 
@@ -52,6 +53,20 @@ def booking_to_dict(booking):
         'reject_reason': booking.reject_reason or None,
         'submitted_at': format_datetime(booking.submitted_datetime),
         'checked_in_at': format_datetime(booking.check_in_datetime),
+        'attendees_present': booking.attendee_count,
+        'over_registered': booking.over_registered,
+        'can_check_in': booking.state == 'approved' and not booking.check_in_datetime,
+        'can_record_attendance': booking.state in ATTENDANCE_STATES,
         'can_submit': booking.state == 'draft',
         'can_cancel': booking.state in ('draft', 'submitted', 'approved'),
+    }
+
+
+def attendee_to_dict(attendee):
+    return {
+        'id': attendee.id,
+        'name': attendee.name,
+        'identifier': attendee.identifier or None,
+        'checked_in_at': format_datetime(attendee.checkin_datetime),
+        'source': attendee.source,
     }
