@@ -27,6 +27,23 @@ Odoo 17.0 (Community), PostgreSQL, Python 3.10+
    python odoo-bin -c odoo.conf -d NAMA_DB -i room_booking
 ```
 
+## API
+
+Dokumentasi lengkap ada di [docs/api.md](docs/api.md).
+
+## Menjalankan test
+
+Test API memakai permintaan HTTP sungguhan. Karena `dbfilter` di file konfigurasi mengunci
+server ke database kerja, saat test selalu sertakan `--db-filter` yang cocok dengan database
+test:
+
+```powershell
+python odoo-bin -c odoo_room.CONF -d db_test --db-filter='^db_test$' -i room_booking --test-tags /room_booking --stop-after-init
+```
+
+Untuk database test yang sudah pernah dipasang, ganti `-i` dengan `-u` agar jauh lebih cepat.
+Target: `0 failed, 0 error(s)`.
+
 ## Parameter sistem (opsional)
 Settings → Technical → System Parameters
 
