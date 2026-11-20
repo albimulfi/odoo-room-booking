@@ -284,3 +284,56 @@ class RoomBookingApi(http.Controller):
         booking = self._get_booking(booking_id)
         booking.action_check_in()
         return json_ok(booking_to_dict(booking))
+
+    @http.route(API_PREFIX + '/bookings/<int:booking_id>/attendees', type='http', auth='public',
+                methods=['GET'], csrf=False)
+    @api_endpoint()
+    def attendee_list(self, booking_id):
+        booking = self._get_booking(booking_id)
+        attendees = booking.attendee_ids.sorted(key=lambda a: (a.checkin_datetime, a.id))
+        return json_ok({
+            'booking_id': booking.id,
+            'registered': booking.attendees,
+            'present': booking.attendee_count,
+            'over_registered': booking.over_registered,
+            'items': [attendee_to_dict(a) for a in attendees],
+        })
+
+    @http.route(API_PREFIX + '/bookings/<int:booking_id>/attendees', type='http', auth='public',
+                methods=['POST'], csrf=False)
+    @api_endpoint()
+    def attendee_add(self, booking_id):
+        body = get_json_body()
+        booking = self._get_booking(booking_id)
+        name = (body.get('name') or '').strip()
+        if not name:
+            raise ApiError('missing_field', 'name wajib diisi.')
+        Attendee = request.env['room.booking.attendee']
+        source = body.get('source') or 'manual'
+        if source not in dict(Attendee._fields['source'].selection):
+            raise ApiError('invalid_parameter', 'source harus salah satu dari: manual, qr, card.')
+        attendee = Attendee.create({
+            'booking_id': booking.id,
+            'name': name,
+            'identifier': (body.get('identifier') or '').strip() or False,
+            'source': source,
+        })
+        return json_ok({
+            'attendee': attendee_to_dict(attendee),
+            'registered': booking.attendees,
+            'present': booking.attendee_count,
+            'over_registered': booking.over_registered,
+        }, status=201)
+
+    @http.route(API_PREFIX + '/bookings/<int:booking_id>/attendees/<int:attendee_id>',
+                type='http', auth='public', methods=['DELETE'], csrf=False)
+    @api_endpoint()
+    def attendee_delete(self, booking_id, attendee_id):
+        require_json_content_type()
+        booking = self._get_booking(booking_id)
+        attendee = request.env['room.booking.attendee'].search(
+            [('id', '=', attendee_id), ('booking_id', '=', booking.id)], limit=1)
+        if not attendee:
+            raise ApiError('not_found', 'Data peserta tidak ditemukan.', 404)
+        attendee.unlink()
+        return json_ok({'deleted': True, 'present': booking.attendee_count})
