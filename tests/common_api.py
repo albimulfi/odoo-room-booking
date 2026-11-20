@@ -28,3 +28,9 @@ class ApiHttpCase(HttpCase):
     def api_post(self, path, payload=None):
         return self.url_open(
             path, data=json.dumps(payload or {}), headers={'Content-Type': 'application/json'})
+
+    def api_delete(self, path):
+        return self.opener.delete(
+            self.base_url() + path, data=json.dumps({}),
+            headers={'Content-Type': 'application/json'}, timeout=12)
+    
