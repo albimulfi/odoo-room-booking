@@ -1,0 +1,118 @@
+# API Reservasi Ruangan (v1)
+
+API JSON untuk aplikasi web/mobile. Semua endpoint ada di bawah `/api/v1`.
+Aturan bisnis (kapasitas, jam operasional, bentrok, batas tidak hadir, jendela check-in)
+dijalankan oleh model Odoo, sehingga hasilnya sama dengan tampilan Odoo.
+
+## Ketentuan umum
+
+**Autentikasi.** Memakai sesi Odoo (cookie `session_id`). Panggil `POST /auth/login`, lalu kirim
+cookie yang sama pada permintaan berikutnya. Web harus satu domain dengan Odoo (tidak ada CORS).
+
+**Format respons.**
+
+```json
+{"ok": true, "data": { ... }}
+{"ok": false, "error": {"code": "validation_error", "message": "Aula 1 sudah dipesan ..."}}
+```
+
+**Permintaan.** `POST` dan `DELETE` wajib memakai header `Content-Type: application/json`
+(body boleh `{}` bila tidak ada isian). Tanpa itu, respons `415`. Ini juga pengaman CSRF.
+
+**Waktu.** Format ISO 8601. Tanpa offset (`2026-11-26T09:00`) dianggap zona waktu pengguna
+(cadangan: Asia/Jakarta). Respons selalu memuat offset (`2026-11-26T09:00+07:00`).
+Tanda `+` pada URL harus ditulis `%2B`.
+
+**Paginasi.** Daftar mendukung `limit` (1-100, bawaan 50) dan `offset`. Respons memuat `total`.
+
+**Visibilitas.** Pengguna biasa hanya melihat booking miliknya. Booking milik orang lain tampak
+`404` (bukan `403`). Approver dapat melihat semua booking, tetapi "booking saya" tetap hanya
+milik sendiri.
+
+## Kode error
+
+| HTTP | `code` | Arti |
+|---|---|---|
+| 400 | `validation_error` | Aturan bisnis menolak (kapasitas, bentrok, jam operasional, status tidak sesuai, dst.). Pesan diambil dari Odoo. |
+| 400 | `missing_field`, `missing_credentials` | Isian wajib kosong |
+| 400 | `invalid_parameter`, `invalid_datetime`, `invalid_range`, `invalid_json`, `no_database` | Isian atau parameter tidak valid |
+| 401 | `unauthorized` | Belum login atau sesi berakhir |
+| 401 | `invalid_credentials` | Login atau password salah |
+| 403 | `forbidden` | Tidak punya hak akses |
+| 404 | `not_found` | Data tidak ada (atau bukan milik pengguna) |
+| 409 | `duplicate` | Data kembar (mis. NIM yang sama pada satu booking) |
+| 415 | `unsupported_media_type` | Content-Type bukan application/json |
+| 500 | `server_error` | Kesalahan tak terduga (detail ada di log server) |
+
+Pada error, perubahan yang setengah jalan dibatalkan (atomik): misalnya booking yang gagal
+diajukan tidak meninggalkan draf.
+
+## Autentikasi
+
+| Metode | Path | Keterangan |
+|---|---|---|
+| GET | `/ping` | Cek layanan (tanpa login). `data.api_version` berisi versi API. |
+| POST | `/auth/login` | Body: `login`, `password`, opsional `db`. Mengembalikan profil. |
+| POST | `/auth/logout` | Mengakhiri sesi. |
+| GET | `/me` | Profil: `id`, `name`, `login`, `campus_role`, `campus_role_label`, `campus_number`, `is_approver`. |
+
+## Data pilihan
+
+`GET /meta` mengembalikan `room_types`, `purpose_types`, `booking_states`, `organizations`,
+dan `facilities` untuk mengisi formulir.
+
+## Ruangan
+
+| Metode | Path | Keterangan |
+|---|---|---|
+| GET | `/rooms` | Filter: `q`, `room_type`, `min_capacity`, `facility_ids` (mis. `1,2`, semua harus dimiliki), `limit`, `offset` |
+| GET | `/rooms/<id>` | Detail (menambah `description`) |
+| GET | `/rooms/available` | Wajib `start`, `end`. Opsional `attendees`, `room_type`, `facility_ids`. Hanya ruangan kosong dan buka pada rentang itu. |
+| GET | `/rooms/<id>/slots` | Slot terisi tanpa data pemesan. `date_from`, `date_to` (bawaan 7 hari, maks 62 hari) |
+
+## Booking
+
+| Metode | Path | Keterangan |
+|---|---|---|
+| POST | `/bookings` | Buat booking. Body: `room_id`, `start`, `end`, `purpose`, opsional `purpose_type`, `attendees`, `organization_id`, `notes`, `submit` (bawaan `true`). Respons `201`. |
+| GET | `/bookings` | Booking saya. Filter: `state`, `date_from`, `date_to`, `limit`, `offset` |
+| GET | `/bookings/<id>` | Detail |
+| POST | `/bookings/<id>/submit` | Ajukan draf |
+| POST | `/bookings/<id>/cancel` | Batalkan (Draft, Diajukan, Disetujui) |
+| POST | `/bookings/<id>/check-in` | Pemohon konfirmasi acara dimulai (booking Disetujui, mulai 15 menit sebelum acara sampai selesai) |
+
+Contoh membuat booking:
+
+```json
+POST /api/v1/bookings
+{"room_id": 1, "start": "2026-11-26T09:00", "end": "2026-11-26T11:00",
+ "purpose": "Rapat HIMA", "purpose_type": "student_activity", "attendees": 5}
+```
+
+Status booking: `draft`, `submitted`, `approved`, `rejected`, `done`, `no_show`, `cancelled`.
+Bidang bantu di respons: `can_submit`, `can_cancel`, `can_check_in`, `can_record_attendance`.
+
+## Kehadiran peserta
+
+Hanya untuk booking berstatus `approved` atau `done`. Jumlah hadir dibatasi kapasitas
+ruangan. Melebihi jumlah yang didaftarkan hanya memberi tanda `over_registered`.
+
+| Metode | Path | Keterangan |
+|---|---|---|
+| GET | `/bookings/<id>/attendees` | Daftar hadir + `registered`, `present`, `over_registered` |
+| POST | `/bookings/<id>/attendees` | Body: `name` (wajib), `identifier` (NIM/NIP/ID), `source` (`manual`, `qr`, `card`; bawaan `manual`). Respons `201`. |
+| DELETE | `/bookings/<id>/attendees/<attendee_id>` | Hapus catatan |
+
+## Contoh dengan PowerShell
+
+```powershell
+$body = @{ login = 'mhs@kampus.test'; password = '...' } | ConvertTo-Json
+Invoke-RestMethod -Uri http://localhost:8083/api/v1/auth/login -Method Post `
+  -ContentType 'application/json' -Body $body -SessionVariable s
+Invoke-RestMethod "http://localhost:8083/api/v1/rooms/available?start=2026-11-26T09:00&end=2026-11-26T11:00&attendees=5" -WebSession $s
+```
+
+## Rencana lanjutan
+
+- Check-in peserta mandiri lewat QR atau kartu (kolom `source` sudah disiapkan).
+- Endpoint untuk approver (setujui/tolak) bila diperlukan oleh web.
