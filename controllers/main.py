@@ -7,7 +7,7 @@ from ..models.room_room import ROOM_TYPES
 from .api_base import (
     ApiError, api_endpoint, format_datetime, get_int, get_int_list,
     get_json_body, json_ok, parse_datetime, require_json_content_type)
-from .serializers import booking_to_dict, room_to_dict
+from .serializers import attendee_to_dict, booking_to_dict, room_to_dict
 
 API_VERSION = '1'
 API_PREFIX = '/api/v1'
@@ -274,4 +274,13 @@ class RoomBookingApi(http.Controller):
         require_json_content_type()
         booking = self._get_booking(booking_id)
         booking.action_cancel()
+        return json_ok(booking_to_dict(booking))
+
+    @http.route(API_PREFIX + '/bookings/<int:booking_id>/check-in', type='http', auth='public',
+                methods=['POST'], csrf=False)
+    @api_endpoint()
+    def booking_check_in(self, booking_id):
+        require_json_content_type()
+        booking = self._get_booking(booking_id)
+        booking.action_check_in()
         return json_ok(booking_to_dict(booking))
