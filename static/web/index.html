@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reservasi Ruangan Kampus</title>
+  <link rel="stylesheet" href="/room_booking/static/web/app.css?v={{VERSION}}">
+</head>
+<body>
+  <header class="topbar" id="topbar" hidden>
+    <div class="topbar-inner">
+      <a class="brand" href="#/">Reservasi Ruangan</a>
+      <nav>
+        <a href="#/rooms" data-nav="rooms">Ruangan</a>
+        <a href="#/bookings" data-nav="bookings">Booking Saya</a>
+      </nav>
+      <div class="topbar-user">
+        <span id="topbar-name"></span>
+        <button class="btn link" type="button" data-action="logout">Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="view" class="container" aria-live="polite"></main>
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <!-- Urutan penting: api, inti, halaman-halaman, lalu main (menjalankan aplikasi) -->
+  <script src="/room_booking/static/web/api.js?v={{VERSION}}"></script>
+  <script src="/room_booking/static/web/core.js?v={{VERSION}}"></script>
+  <script src="/room_booking/static/web/view-auth.js?v={{VERSION}}"></script>
+  <script src="/room_booking/static/web/main.js?v={{VERSION}}"></script>
+</body>
+</html>
