@@ -12,6 +12,6 @@ class TestRoomBookingWebShell(HttpCase):
         self.assertNotIn('{{VERSION}}', res.text)
 
     def test_static_files_are_reachable(self):
-        for name in ('app.css', 'api.js', 'core.js', 'view-auth.js', 'main.js'):
+        for name in ('app.css', 'api.js', 'core.js', 'util.js', 'view-auth.js', 'view-rooms.js', 'main.js'):
             res = self.url_open('/room_booking/static/web/' + name)
             self.assertEqual(res.status_code, 200, name)
