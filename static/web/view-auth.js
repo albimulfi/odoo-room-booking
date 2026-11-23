@@ -62,7 +62,6 @@
   RB.addRoute(/^#\/login$/, renderLogin, { public: true });
   RB.addRoute(/^#\/?$/, renderHome);
   // Penampung sementara; akan digantikan oleh view-rooms.js dan view-bookings.js
-  RB.addRoute(/^#\/rooms$/, renderSoon('Cari Ruangan'));
   RB.addRoute(/^#\/bookings$/, renderSoon('Booking Saya'));
 
   document.addEventListener('click', async function (event) {

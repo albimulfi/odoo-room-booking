@@ -74,3 +74,21 @@ input:focus, select:focus, textarea:focus, .btn:focus-visible { outline: 2px sol
   .container { padding: 12px; }
   .topbar-user { width: 100%; justify-content: space-between; }
 }
+
+/* Pencarian ruangan */
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px; }
+.filters .error, .filters .form-actions, .filters .facilities { grid-column: 1 / -1; }
+.facilities { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 12px 0 0; }
+.facilities legend { font-weight: 600; font-size: 14px; padding: 0 4px; }
+.check { display: inline-flex; align-items: center; gap: 6px; margin: 4px 14px 4px 0; font-weight: 400; }
+.check input { width: auto; margin: 0; }
+.form-actions { display: flex; gap: 8px; margin-top: 12px; }
+.results-head { margin: 4px 0 12px; }
+.room-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.chip { background: #eef2f7; border-radius: 6px; padding: 2px 8px; font-size: 13px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+a.btn { display: inline-block; text-decoration: none; }
+.slots { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.slots h3 { margin: 0 0 6px; font-size: 1rem; }
+.slots ul { margin: 0; padding-left: 18px; }
