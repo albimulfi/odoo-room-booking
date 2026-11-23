@@ -93,3 +93,5 @@ a.btn { display: inline-block; text-decoration: none; }
 .slots h3 { margin: 0 0 6px; font-size: 1rem; }
 .slots ul { margin: 0; padding-left: 18px; }
 .slot-day { margin: 10px 0 2px; font-weight: 600; font-size: 14px; }
+.filters .wide { grid-column: 1 / -1; }
+.btn[disabled] { opacity: .6; cursor: not-allowed; }

@@ -196,10 +196,4 @@
 
   RB.addRoute(/^#\/rooms(?:\?(.*))?$/, renderRooms);
 
-  // Penampung sementara; digantikan oleh formulir booking di langkah 5.3.
-  RB.addRoute(/^#\/new(?:\?.*)?$/, function () {
-    RB.setView('<section class="card"><h1>Booking Baru</h1>' +
-      '<p class="muted">Formulir booking disiapkan di langkah berikutnya.</p>' +
-      '<p><a href="#/rooms">Kembali ke pencarian</a></p></section>');
-  });
 })();
