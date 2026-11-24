@@ -1,4 +1,4 @@
-from odoo.tests import HttpCase, tagged
+from odoo.tests import HttpCase, tagged, re
 
 
 @tagged('post_install', '-at_install')
@@ -11,8 +11,10 @@ class TestRoomBookingWebShell(HttpCase):
         self.assertIn('Reservasi Ruangan', res.text)
         self.assertNotIn('{{VERSION}}', res.text)
 
-    def test_static_files_are_reachable(self):
-        for name in ('app.css', 'api.js', 'core.js', 'util.js', 'view-auth.js',
-                     'view-rooms.js', 'view-new.js', 'view-bookings.js', 'main.js'):
-            res = self.url_open('/room_booking/static/web/' + name)
-            self.assertEqual(res.status_code, 200, name)
+    def test_every_asset_in_the_shell_is_reachable(self):
+        html = self.url_open('/booking').text
+        paths = re.findall(r'(?:src|href)="(/room_booking/static/web/[^"?]+)', html)
+        self.assertGreaterEqual(len(paths), 9)   # 1 CSS + 8 JS
+        for path in paths:
+            res = self.url_open(path)
+            self.assertEqual(res.status_code, 200, path)
