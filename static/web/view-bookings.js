@@ -80,5 +80,97 @@
       data.items.map(bookingItem).join('') + pager(query, page, data.total);
   }
 
+const ACTIONS = {
+    submit: { path: 'submit', confirm: '', ok: 'Booking diajukan, menunggu persetujuan.' },
+    cancel: { path: 'cancel', confirm: 'Batalkan booking ini?', ok: 'Booking dibatalkan.' },
+    checkin: { path: 'check-in', confirm: 'Konfirmasi bahwa kegiatan sudah dimulai?', ok: 'Check-in berhasil.' },
+  };
+
+  function formatHours(hours) {
+    return String(Math.round(hours * 10) / 10).replace('.', ',') + ' jam';
+  }
+
+  function stamp(iso) {
+    return iso ? RB.dateLabel(RB.isoDate(iso)) + ', ' + RB.isoTime(iso) : '';
+  }
+
+  function detailHtml(booking) {
+    const rows = [
+      ['Ruangan', booking.room.name + ' (' + booking.room.code + ')'],
+      ['Waktu', when(booking)],
+      ['Durasi', formatHours(booking.duration_hours)],
+      ['Kategori', booking.purpose_type_label],
+      ['Organisasi', booking.organization ? booking.organization.name : ''],
+      ['Peserta terdaftar', booking.attendees],
+      ['Catatan', booking.notes],
+      ['Diajukan', stamp(booking.submitted_at)],
+      ['Check-in', stamp(booking.checked_in_at)],
+      ['Alasan penolakan', booking.reject_reason],
+    ];
+    if (booking.can_record_attendance) {
+      rows.push(['Peserta hadir', booking.attendees_present + ' dari ' + booking.attendees + ' terdaftar']);
+    }
+    const list = rows.filter(function (row) {
+      return row[1] !== null && row[1] !== undefined && row[1] !== '';
+    }).map(function (row) {
+      return '<dt>' + esc(row[0]) + '</dt><dd>' + esc(row[1]) + '</dd>';
+    }).join('');
+
+    const buttons = [];
+    if (booking.can_check_in) {
+      buttons.push('<button class="btn primary" type="button" data-act="checkin">Check-in</button>');
+    }
+    if (booking.can_submit) {
+      buttons.push('<button class="btn primary" type="button" data-act="submit">Ajukan</button>');
+    }
+    if (booking.can_cancel) {
+      buttons.push('<button class="btn" type="button" data-act="cancel">Batalkan</button>');
+    }
+
+    return '<p><a href="#/bookings">‹ Booking Saya</a></p>' +
+      '<section class="card"><div class="room-head"><div><h1>' + esc(booking.purpose) + '</h1>' +
+      '<p class="muted">' + esc(booking.reference) + '</p></div>' + badge(booking) + '</div>' +
+      '<dl class="details">' + list + '</dl>' +
+      (booking.over_registered ? '<p class="muted">Jumlah peserta hadir melebihi jumlah terdaftar.</p>' : '') +
+      '<p class="error" id="detail-error" role="alert" hidden></p>' +
+      (buttons.length ? '<div class="actions">' + buttons.join('') + '</div>' : '') +
+      '</section>';
+  }
+
+  async function runAction(booking, key, buttons, errorEl) {
+    const action = ACTIONS[key];
+    if (action.confirm && !window.confirm(action.confirm)) { return; }
+    errorEl.hidden = true;
+    buttons.forEach(function (button) { button.disabled = true; });
+    let updated;
+    try {
+      updated = await RB.api.post('/bookings/' + booking.id + '/' + action.path, {});
+    } catch (error) {
+      buttons.forEach(function (button) { button.disabled = false; });
+      if (error.status === 401) { throw error; }
+      errorEl.textContent = error.message;
+      errorEl.hidden = false;
+      return;
+    }
+    RB.toast(action.ok, 'ok');
+    showDetail(updated);
+  }
+
+  function showDetail(booking) {
+    RB.setView(detailHtml(booking));
+    const errorEl = document.getElementById('detail-error');
+    const buttons = Array.prototype.slice.call(document.querySelectorAll('[data-act]'));
+    buttons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        runAction(booking, button.dataset.act, buttons, errorEl).catch(RB.handleError);
+      });
+    });
+  }
+
+  async function renderDetail(match) {
+    showDetail(await RB.api.get('/bookings/' + match[1]));
+  }
+
   RB.addRoute(/^#\/bookings(?:\?(.*))?$/, renderList);
+  RB.addRoute(/^#\/bookings\/(\d+)$/, renderDetail);
 })();
