@@ -1,6 +1,6 @@
 {
     'name': 'Reservasi Ruangan & Fasilitas',
-    'version': '17.0.3.0.0',
+    'version': '17.0.5.0.0',
     'category': 'Services',
     'summary': 'Booking ruangan/fasilitas dengan approval dan deteksi bentrok jadwal',
     'description': """
