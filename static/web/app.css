@@ -104,3 +104,14 @@ a.btn { display: inline-block; text-decoration: none; }
   .details { grid-template-columns: 1fr; }
   .details dt { margin-top: 6px; }
 }
+/* Kehadiran peserta */
+.attendee-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 0 12px; align-items: end; }
+.attendee-form .btn { margin-bottom: 12px; }
+.attendees { list-style: none; margin: 8px 0 0; padding: 0; }
+.attendee {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 8px 0; border-top: 1px solid var(--line);
+}
+.small { font-size: 13px; }
+.warn { color: #8a5a00; background: #fff3d6; border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+@media (max-width: 600px) { .attendee-form { grid-template-columns: 1fr; } }

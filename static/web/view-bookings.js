@@ -107,9 +107,7 @@ const ACTIONS = {
       ['Check-in', stamp(booking.checked_in_at)],
       ['Alasan penolakan', booking.reject_reason],
     ];
-    if (booking.can_record_attendance) {
-      rows.push(['Peserta hadir', booking.attendees_present + ' dari ' + booking.attendees + ' terdaftar']);
-    }
+
     const list = rows.filter(function (row) {
       return row[1] !== null && row[1] !== undefined && row[1] !== '';
     }).map(function (row) {
@@ -131,10 +129,11 @@ const ACTIONS = {
       '<section class="card"><div class="room-head"><div><h1>' + esc(booking.purpose) + '</h1>' +
       '<p class="muted">' + esc(booking.reference) + '</p></div>' + badge(booking) + '</div>' +
       '<dl class="details">' + list + '</dl>' +
-      (booking.over_registered ? '<p class="muted">Jumlah peserta hadir melebihi jumlah terdaftar.</p>' : '') +
       '<p class="error" id="detail-error" role="alert" hidden></p>' +
       (buttons.length ? '<div class="actions">' + buttons.join('') + '</div>' : '') +
-      '</section>';
+      '</section>' +
+      (booking.can_record_attendance
+        ? '<section class="card" id="attendance"><p class="muted">Memuat kehadiran…</p></section>' : '');
   }
 
   async function runAction(booking, key, buttons, errorEl) {
@@ -163,6 +162,106 @@ const ACTIONS = {
     buttons.forEach(function (button) {
       button.addEventListener('click', function () {
         runAction(booking, button.dataset.act, buttons, errorEl).catch(RB.handleError);
+      });
+    });
+    if (booking.can_record_attendance) {
+      loadAttendance(booking, false).catch(RB.handleError);
+    }
+  }
+
+    const SOURCE_LABELS = { manual: 'dicatat manual', qr: 'pindai QR', card: 'kartu' };
+
+  function attendeeItem(attendee) {
+    const who = esc(attendee.name) +
+      (attendee.identifier ? ' <span class="muted">· ' + esc(attendee.identifier) + '</span>' : '');
+    return '<li class="attendee"><div><div>' + who + '</div>' +
+      '<div class="muted small">Hadir ' + esc(RB.isoTime(attendee.checked_in_at)) + ' · ' +
+      esc(SOURCE_LABELS[attendee.source] || attendee.source) + '</div></div>' +
+      '<button class="btn" type="button" data-del="' + attendee.id + '" data-name="' + esc(attendee.name) +
+      '">Hapus</button></li>';
+  }
+
+  function attendanceHtml(data) {
+    return '<h2>Kehadiran peserta</h2>' +
+      '<p><strong>' + data.present + '</strong> hadir dari ' + data.registered + ' terdaftar</p>' +
+      (data.over_registered ? '<p class="warn">Jumlah yang hadir melebihi jumlah yang didaftarkan.</p>' : '') +
+      '<form id="attendee-form" class="attendee-form" novalidate>' +
+      '<label>Nama<input name="person" maxlength="120" autocomplete="off"></label>' +
+      '<label>NIM / NIP (opsional)<input name="identifier" maxlength="40" autocomplete="off"></label>' +
+      '<button class="btn primary" type="submit">Catat hadir</button></form>' +
+      '<p class="error" id="attendee-error" role="alert" hidden></p>' +
+      (data.items.length
+        ? '<ul class="attendees">' + data.items.map(attendeeItem).join('') + '</ul>'
+        : '<p class="muted">Belum ada peserta yang dicatat.</p>');
+  }
+
+  function showAttendeeError(errorEl, message) {
+    errorEl.textContent = message;
+    errorEl.hidden = false;
+  }
+
+  async function addAttendee(booking, form, errorEl) {
+    const person = form.elements.person.value.trim();
+    const identifier = form.elements.identifier.value.trim();
+    errorEl.hidden = true;
+    if (!person) {
+      showAttendeeError(errorEl, 'Isi nama peserta.');
+      return;
+    }
+    const button = form.querySelector('button');
+    button.disabled = true;
+    try {
+      const body = { name: person };
+      if (identifier) { body.identifier = identifier; }
+      await RB.api.post('/bookings/' + booking.id + '/attendees', body);
+    } catch (error) {
+      button.disabled = false;
+      if (error.status === 401) { throw error; }
+      showAttendeeError(errorEl, error.message);
+      return;
+    }
+    RB.toast('Kehadiran ' + person + ' dicatat.', 'ok');
+    await loadAttendance(booking, true);
+  }
+
+  async function removeAttendee(booking, button, errorEl) {
+    if (!window.confirm('Hapus catatan kehadiran ' + button.dataset.name + '?')) { return; }
+    errorEl.hidden = true;
+    button.disabled = true;
+    try {
+      await RB.api.del('/bookings/' + booking.id + '/attendees/' + button.dataset.del);
+    } catch (error) {
+      button.disabled = false;
+      if (error.status === 401) { throw error; }
+      showAttendeeError(errorEl, error.message);
+      return;
+    }
+    RB.toast('Catatan kehadiran dihapus.', 'ok');
+    await loadAttendance(booking, false);
+  }
+
+  async function loadAttendance(booking, focusName) {
+    const box = document.getElementById('attendance');
+    if (!box) { return; }
+    let data;
+    try {
+      data = await RB.api.get('/bookings/' + booking.id + '/attendees');
+    } catch (error) {
+      if (error.status === 401) { throw error; }
+      box.innerHTML = '<h2>Kehadiran peserta</h2><p class="error">' + esc(error.message) + '</p>';
+      return;
+    }
+    box.innerHTML = attendanceHtml(data);
+    const form = document.getElementById('attendee-form');
+    const errorEl = document.getElementById('attendee-error');
+    if (focusName) { form.elements.person.focus(); }
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      addAttendee(booking, form, errorEl).catch(RB.handleError);
+    });
+    box.querySelectorAll('[data-del]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        removeAttendee(booking, button, errorEl).catch(RB.handleError);
       });
     });
   }
