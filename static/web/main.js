@@ -17,5 +17,8 @@
     }
   }
 
+  window.addEventListener('offline', function () { RB.toast('Koneksi terputus.', 'error'); });
+  window.addEventListener('online', function () { RB.toast('Koneksi pulih.', 'ok'); });
+
   boot();
 })();

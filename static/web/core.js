@@ -47,7 +47,8 @@
       return;
     }
     const message = (error && error.message) || 'Terjadi kesalahan.';
-    RB.setView('<section class="card"><h1>Terjadi kesalahan</h1><p class="error">' +
+    const title = error && error.status === 0 ? 'Tidak ada koneksi' : 'Terjadi kesalahan';
+    RB.setView('<section class="card"><h1>' + title + '</h1><p class="error">' +
       RB.esc(message) + '</p><button class="btn" type="button" id="retry">Coba lagi</button></section>');
     document.getElementById('retry').addEventListener('click', function () { RB.route(); });
   };
@@ -65,6 +66,17 @@
         link.removeAttribute('aria-current');
       }
     });
+  }
+
+  // Setelah pindah halaman: judul tab mengikuti judul halaman, dan fokus ke judul
+  // supaya pembaca layar dan pengguna keyboard tahu halamannya sudah berganti.
+  function focusHeading() {
+    const heading = viewEl.querySelector('h1');
+    document.title = (heading ? heading.textContent + ' · ' : '') + 'Reservasi Ruangan Kampus';
+    if (heading) {
+      heading.setAttribute('tabindex', '-1');
+      heading.focus({ preventScroll: true });
+    }
   }
 
   RB.route = async function () {
@@ -85,6 +97,7 @@
     renderTopbar();
     try {
       await found.route.render(found.match);
+      focusHeading();
     } catch (error) {
       RB.handleError(error);
     }
