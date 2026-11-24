@@ -30,6 +30,7 @@ Odoo 17.0 (Community), PostgreSQL, Python 3.10+
 ## API
 
 Dokumentasi lengkap ada di [docs/api.md](docs/api.md).
+Dokumentasi web mahasiswa ada di [docs/web.md](docs/web.md)
 
 ## Menjalankan test
 
