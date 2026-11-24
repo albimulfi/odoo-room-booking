@@ -52,17 +52,8 @@
       '</section>');
   }
 
-  function renderSoon(title) {
-    return function () {
-      RB.setView('<section class="card"><h1>' + RB.esc(title) + '</h1>' +
-        '<p class="muted">Halaman ini sedang disiapkan.</p></section>');
-    };
-  }
-
   RB.addRoute(/^#\/login$/, renderLogin, { public: true });
   RB.addRoute(/^#\/?$/, renderHome);
-  // Penampung sementara; akan digantikan oleh view-rooms.js dan view-bookings.js
-  RB.addRoute(/^#\/bookings$/, renderSoon('Booking Saya'));
 
   document.addEventListener('click', async function (event) {
     const button = event.target.closest('[data-action="logout"]');

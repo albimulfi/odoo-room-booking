@@ -95,3 +95,12 @@ a.btn { display: inline-block; text-decoration: none; }
 .slot-day { margin: 10px 0 2px; font-weight: 600; font-size: 14px; }
 .filters .wide { grid-column: 1 / -1; }
 .btn[disabled] { opacity: .6; cursor: not-allowed; }
+.pager { display: flex; justify-content: space-between; align-items: center; margin: 8px 0 16px; }
+.booking h2 a { text-decoration: none; }
+.details { display: grid; grid-template-columns: 170px 1fr; gap: 6px 12px; margin: 12px 0 0; }
+.details dt { color: var(--muted); }
+.details dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .details { grid-template-columns: 1fr; }
+  .details dt { margin-top: 6px; }
+}
