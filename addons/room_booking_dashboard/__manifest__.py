@@ -7,7 +7,16 @@
     'website': 'https://github.com/albimulfi/odoo-room-booking',
     'license': 'LGPL-3',
     'depends': ['room_booking'],
-    'data': [],
+    'data': [
+        'views/dashboard_menu.xml',
+    ],
+    'assets': {
+        'web.assets_backend': [
+            'room_booking_dashboard/static/src/js/dashboard.js',
+            'room_booking_dashboard/static/src/xml/dashboard.xml',
+            'room_booking_dashboard/static/src/scss/dashboard.scss',
+        ],
+    },
     'installable': True,
     'application': False,
 }
