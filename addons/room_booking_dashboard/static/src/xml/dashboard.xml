@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="room_booking_dashboard.Dashboard">
+        <div t-attf-class="rb_dashboard {{ props.className or '' }}">
+            <div t-attf-class="rb_scroll {{ state.refreshing ? 'rb_dim' : '' }}">
+                <div class="rb_head">
+                    <h1>Dashboard Reservasi Ruangan</h1>
+                    <div class="btn-group" role="group" aria-label="Periode">
+                        <button type="button" data-period="month" t-on-click="setPeriod"
+                                t-attf-class="btn btn-sm {{ state.period === 'month' ? 'btn-primary' : 'btn-secondary' }}"
+                                t-att-aria-pressed="state.period === 'month' ? 'true' : 'false'">Bulan ini</button>
+                        <button type="button" data-period="last_month" t-on-click="setPeriod"
+                                t-attf-class="btn btn-sm {{ state.period === 'last_month' ? 'btn-primary' : 'btn-secondary' }}"
+                                t-att-aria-pressed="state.period === 'last_month' ? 'true' : 'false'">Bulan lalu</button>
+                    </div>
+                </div>
+
+                <div t-if="state.loading" class="rb_muted">Memuat data…</div>
+                <div t-elif="state.error" class="rb_error">
+                    <t t-esc="state.error"/>
+                    <button type="button" class="btn btn-secondary ms-2" t-on-click="load">Coba lagi</button>
+                </div>
+                <t t-else="">
+                    <h2 class="rb_section">Saat ini</h2>
+                    <div class="rb_cards">
+                        <div class="rb_card">
+                            <div class="rb_label">Booking hari ini</div>
+                            <div class="rb_value" t-esc="state.data.now.today"/>
+                        </div>
+                        <div class="rb_card">
+                            <div class="rb_label">Sedang berlangsung</div>
+                            <div class="rb_value" t-esc="state.data.now.ongoing"/>
+                        </div>
+                        <button type="button" class="rb_card rb_click" t-on-click="openPending">
+                            <div class="rb_label">Perlu diproses</div>
+                            <div class="rb_value" t-esc="state.data.now.pending"/>
+                            <div class="rb_hint">Klik untuk membuka antrean</div>
+                        </button>
+                        <div class="rb_card">
+                            <div class="rb_label">Okupansi hari ini</div>
+                            <div class="rb_value" t-esc="percent(state.data.now.occupancy)"/>
+                            <div class="rb_hint">Jam terpakai dari jam buka</div>
+                        </div>
+                    </div>
+
+                    <h2 class="rb_section">Periode: <t t-esc="state.data.period.label"/></h2>
+                    <div class="rb_cards">
+                        <button type="button" class="rb_card rb_click" t-on-click="openBookings">
+                            <div class="rb_label">Total booking</div>
+                            <div class="rb_value" t-esc="state.data.stats.total"/>
+                            <div class="rb_hint">Selain Draft</div>
+                        </button>
+                        <div class="rb_card">
+                            <div class="rb_label">Tingkat kehadiran</div>
+                            <div class="rb_value" t-esc="percent(state.data.stats.attendance_rate)"/>
+                            <div class="rb_hint">Hadir dari yang sudah berlangsung</div>
+                        </div>
+                        <div class="rb_card">
+                            <div class="rb_label">Tidak hadir</div>
+                            <div class="rb_value" t-esc="state.data.stats.no_show"/>
+                        </div>
+                        <div class="rb_card">
+                            <div class="rb_label">Keterisian kapasitas</div>
+                            <div class="rb_value" t-esc="percent(state.data.stats.avg_usage)"/>
+                            <div class="rb_hint">Rata-rata, booking disetujui dan selesai</div>
+                        </div>
+                    </div>
+                    <div class="rb_panels">
+                        <section class="rb_panel">
+                            <h2 class="rb_panel_title">Ruangan paling sering dipakai</h2>
+                            <div t-if="state.data.rooms.length">
+                                <div t-foreach="state.data.rooms" t-as="room" t-key="room.id" class="rb_row">
+                                    <span class="rb_row_name" t-att-title="room.name" t-esc="room.name"/>
+                                    <div class="rb_track">
+                                        <div class="rb_fill" t-attf-style="width: {{ roomWidth(room) }}%"/>
+                                    </div>
+                                    <span class="rb_row_value" t-esc="formatHours(room.hours)"/>
+                                </div>
+                            </div>
+                            <p t-else="" class="rb_muted">Belum ada booking disetujui pada periode ini.</p>
+                        </section>
+
+                        <section class="rb_panel">
+                            <h2 class="rb_panel_title">Status booking</h2>
+                            <div t-foreach="state.data.states" t-as="row" t-key="row.state" class="rb_row">
+                                <span class="rb_row_name" t-esc="row.label"/>
+                                <div class="rb_track">
+                                    <div t-attf-class="rb_fill rb_s_{{ row.state }}"
+                                         t-attf-style="width: {{ stateWidth(row) }}%"/>
+                                </div>
+                                <span class="rb_row_value" t-esc="row.count"/>
+                            </div>
+                        </section>
+
+                        <section class="rb_panel">
+                            <h2 class="rb_panel_title">Antrean persetujuan</h2>
+                            <div t-if="state.data.queue.length">
+                                <button t-foreach="state.data.queue" t-as="item" t-key="item.id"
+                                        type="button" class="rb_queue_item"
+                                        t-att-data-id="item.id" t-on-click="openBooking">
+                                    <span class="rb_q_title"><t t-esc="item.reference"/> · <t t-esc="item.purpose"/></span>
+                                    <span class="rb_hint"><t t-esc="item.room"/> · <t t-esc="item.start_label"/></span>
+                                </button>
+                                <button t-if="state.data.now.pending > state.data.queue.length"
+                                        type="button" class="btn btn-link px-0" t-on-click="openPending">
+                                    Lihat semua (<t t-esc="state.data.now.pending"/>)
+                                </button>
+                            </div>
+                            <p t-else="" class="rb_muted">Tidak ada booking yang menunggu persetujuan.</p>
+                        </section>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,52 @@
+# Dashboard reservasi ruangan (`room_booking_dashboard`)
+
+Halaman ringkasan untuk **Approver** dan **Admin Fasilitas**. Menu: Reservasi Ruangan → Dashboard.
+Modul ini bergantung pada `room_booking` dan tidak mengubah datanya (hanya membaca).
+
+## Cara kerja
+
+Komponen OWL (`static/src/js/dashboard.js`) memanggil satu method server,
+`room.booking.board.get_data(period)`, dan menampilkan hasilnya. Semua rumus ada di server,
+dan hak akses dicek di sana: pengguna selain Approver dan Admin Fasilitas mendapat `AccessError`.
+Periode yang tersedia: `month` (bulan ini) dan `last_month` (bulan lalu), menurut zona waktu pengguna.
+
+## Arti tiap angka
+
+**Saat ini** (tidak terpengaruh periode; memakai ulang rumus menu *Kondisi Hari Ini*)
+
+| Kartu | Definisi |
+|---|---|
+| Booking hari ini | Booking berstatus Diajukan, Disetujui, Selesai, atau Tidak hadir yang mulai hari ini |
+| Sedang berlangsung | Booking Disetujui yang waktunya mencakup sekarang |
+| Perlu diproses | Booking Diajukan pada ruangan yang dikelola pengguna ini atau tanpa pengelola |
+| Okupansi hari ini | Jam terpakai (Disetujui dan Selesai hari ini) dibagi total jam buka semua ruangan aktif |
+
+**Periode** (berdasarkan tanggal mulai booking)
+
+| Kartu / panel | Definisi |
+|---|---|
+| Total booking | Semua booking selain Draft |
+| Tingkat kehadiran | Selesai dibagi (Selesai + Tidak hadir); "-" bila belum ada yang berlangsung |
+| Tidak hadir | Jumlah booking berstatus Tidak hadir |
+| Keterisian kapasitas | Rata-rata peserta dibagi kapasitas ruangan, untuk booking Disetujui dan Selesai. Booking Selesai memakai jumlah peserta yang tercatat hadir bila ada, selain itu memakai jumlah terdaftar |
+| Ruangan paling sering dipakai | Lima ruangan teratas menurut jam terpakai (Disetujui dan Selesai) |
+| Status booking | Jumlah booking per status |
+| Antrean persetujuan | Lima booking Diajukan dengan jadwal paling dekat |
+
+## Pengujian
+
+```
+python odoo-bin -c odoo_room.CONF -d <db_test> --db-filter='^<db_test>$' -u room_booking_dashboard \
+  --test-tags /room_booking_dashboard --stop-after-init
+```
+
+Test mencakup rumus angka (`test_board.py`) dan keberadaan menu, hak akses menu, serta berkas aset (`test_menu.py`).
+Tampilan OWL diuji manual.
+
+setelah JS, XML, atau SCSS dashboard diubah, bundel aset dibangun ulang pada test berikutnya
+(sekitar 20 detik). Bila itu bertepatan dengan test HTTP pertama, `setUpClass` dapat gagal sesaat dengan
+`no results to fetch`. Jalankan test modul dashboard terlebih dulu (cepat) agar aset terbangun,
+lalu jalankan test lengkap.
+> **Catatan:** jalankan test dengan `--http-port=8099`. Jika server dev sedang berjalan di port 8083,
+> request HTTP dari test bisa dijawab server itu (database lain), sehingga test login API gagal
+> dengan `401 invalid_credentials`.

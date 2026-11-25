@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="room_booking_dashboard_client_action" model="ir.actions.client">
+        <field name="name">Dashboard</field>
+        <field name="tag">room_booking_dashboard.main</field>
+    </record>
+
+    <menuitem id="menu_room_booking_board" name="Dashboard"
+              parent="room_booking.menu_room_booking_root"
+              action="room_booking_dashboard_client_action"
+              sequence="1"
+              groups="room_booking.group_room_booking_approver"/>
+</odoo>
