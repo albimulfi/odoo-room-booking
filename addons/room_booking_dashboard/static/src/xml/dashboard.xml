@@ -2,9 +2,17 @@
 <templates xml:space="preserve">
     <t t-name="room_booking_dashboard.Dashboard">
         <div t-attf-class="rb_dashboard {{ props.className or '' }}">
-            <div class="rb_scroll">
+            <div t-attf-class="rb_scroll {{ state.refreshing ? 'rb_dim' : '' }}">
                 <div class="rb_head">
                     <h1>Dashboard Reservasi Ruangan</h1>
+                    <div class="btn-group" role="group" aria-label="Periode">
+                        <button type="button" data-period="month" t-on-click="setPeriod"
+                                t-attf-class="btn btn-sm {{ state.period === 'month' ? 'btn-primary' : 'btn-secondary' }}"
+                                t-att-aria-pressed="state.period === 'month' ? 'true' : 'false'">Bulan ini</button>
+                        <button type="button" data-period="last_month" t-on-click="setPeriod"
+                                t-attf-class="btn btn-sm {{ state.period === 'last_month' ? 'btn-primary' : 'btn-secondary' }}"
+                                t-att-aria-pressed="state.period === 'last_month' ? 'true' : 'false'">Bulan lalu</button>
+                    </div>
                 </div>
 
                 <div t-if="state.loading" class="rb_muted">Memuat data…</div>

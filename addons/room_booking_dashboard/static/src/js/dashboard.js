@@ -10,21 +10,39 @@ export class RoomBookingDashboard extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
-        this.state = useState({ period: "month", data: null, loading: true, error: "" });
+        this.state = useState({ period: "month", data: null, loading: true, refreshing: false, error: "" });
         onWillStart(() => this.load());
     }
 
     async load() {
-        this.state.loading = true;
+        if (this.state.data) {
+            this.state.refreshing = true;   // data lama tetap tampil (redup) selama memuat
+        } else {
+            this.state.loading = true;
+        }
         this.state.error = "";
+        const period = this.state.period;
         try {
-            this.state.data = await this.orm.call("room.booking.board", "get_data", [this.state.period]);
+            const data = await this.orm.call("room.booking.board", "get_data", [period]);
+            if (period === this.state.period) {   // abaikan jawaban lama kalau pengguna sudah pindah periode
+                this.state.data = data;
+            }
         } catch (error) {
             this.state.error =
                 (error.data && error.data.message) || error.message || "Data dashboard tidak dapat dimuat.";
         } finally {
             this.state.loading = false;
+            this.state.refreshing = false;
         }
+    }
+
+    async setPeriod(ev) {
+        const period = ev.currentTarget.dataset.period;
+        if (period === this.state.period) {
+            return;
+        }
+        this.state.period = period;
+        await this.load();
     }
 
     percent(value) {
