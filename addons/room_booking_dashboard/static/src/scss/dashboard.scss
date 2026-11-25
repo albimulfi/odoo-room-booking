@@ -29,4 +29,50 @@
     .rb_label { color: #5d6b7a; font-size: 0.85rem; }
     .rb_value { font-size: 1.8rem; font-weight: 600; line-height: 1.2; color: #1d2733; }
     .rb_hint { color: #8a96a3; font-size: 0.8rem; margin-top: 2px; }
+
+    .rb_panels {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 12px;
+        margin-top: 20px;
+    }
+    .rb_panel {
+        background: #fff;
+        border: 1px solid #dde3ea;
+        border-radius: 10px;
+        padding: 14px 16px;
+    }
+    .rb_panel_title { font-size: 1rem; font-weight: 600; margin: 0 0 12px; color: #1d2733; }
+
+    .rb_row {
+        display: grid;
+        grid-template-columns: 120px 1fr 72px;
+        align-items: center;
+        gap: 10px;
+        margin: 8px 0;
+        font-size: 0.9rem;
+    }
+    .rb_row_name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rb_row_value { text-align: right; color: #5d6b7a; }
+    .rb_track { height: 10px; background: #eef2f7; border-radius: 5px; overflow: hidden; }
+    .rb_fill { height: 100%; background: #1f4e79; border-radius: 5px; }
+    .rb_s_done { background: #1b7f4b; }
+    .rb_s_approved { background: #1f4e79; }
+    .rb_s_submitted { background: #e8a33d; }
+    .rb_s_rejected, .rb_s_no_show { background: #b3261e; }
+    .rb_s_cancelled { background: #8a96a3; }
+
+    .rb_queue_item {
+        display: block;
+        width: 100%;
+        text-align: left;
+        background: transparent;
+        border: 0;
+        border-top: 1px solid #eef2f7;
+        padding: 8px 4px;
+        cursor: pointer;
+    }
+    .rb_queue_item:first-child { border-top: 0; }
+    .rb_queue_item:hover { background: #f4f6f9; }
+    .rb_q_title { display: block; font-weight: 500; }
 }

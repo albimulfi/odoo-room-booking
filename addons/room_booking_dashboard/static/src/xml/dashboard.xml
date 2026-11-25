@@ -56,6 +56,50 @@
                         <div class="rb_hint">Rata-rata, booking disetujui dan selesai</div>
                     </div>
                 </div>
+                <div class="rb_panels">
+                    <section class="rb_panel">
+                        <h2 class="rb_panel_title">Ruangan paling sering dipakai</h2>
+                        <div t-if="state.data.rooms.length">
+                            <div t-foreach="state.data.rooms" t-as="room" t-key="room.id" class="rb_row">
+                                <span class="rb_row_name" t-att-title="room.name" t-esc="room.name"/>
+                                <div class="rb_track">
+                                    <div class="rb_fill" t-attf-style="width: {{ roomWidth(room) }}%"/>
+                                </div>
+                                <span class="rb_row_value" t-esc="formatHours(room.hours)"/>
+                            </div>
+                        </div>
+                        <p t-else="" class="rb_muted">Belum ada booking disetujui pada periode ini.</p>
+                    </section>
+
+                    <section class="rb_panel">
+                        <h2 class="rb_panel_title">Status booking</h2>
+                        <div t-foreach="state.data.states" t-as="row" t-key="row.state" class="rb_row">
+                            <span class="rb_row_name" t-esc="row.label"/>
+                            <div class="rb_track">
+                                <div t-attf-class="rb_fill rb_s_{{ row.state }}"
+                                     t-attf-style="width: {{ stateWidth(row) }}%"/>
+                            </div>
+                            <span class="rb_row_value" t-esc="row.count"/>
+                        </div>
+                    </section>
+
+                    <section class="rb_panel">
+                        <h2 class="rb_panel_title">Antrean persetujuan</h2>
+                        <div t-if="state.data.queue.length">
+                            <button t-foreach="state.data.queue" t-as="item" t-key="item.id"
+                                    type="button" class="rb_queue_item"
+                                    t-att-data-id="item.id" t-on-click="openBooking">
+                                <span class="rb_q_title"><t t-esc="item.reference"/> · <t t-esc="item.purpose"/></span>
+                                <span class="rb_hint"><t t-esc="item.room"/> · <t t-esc="item.start_label"/></span>
+                            </button>
+                            <button t-if="state.data.now.pending > state.data.queue.length"
+                                    type="button" class="btn btn-link px-0" t-on-click="openPending">
+                                Lihat semua (<t t-esc="state.data.now.pending"/>)
+                            </button>
+                        </div>
+                        <p t-else="" class="rb_muted">Tidak ada booking yang menunggu persetujuan.</p>
+                    </section>
+                </div>
             </t>
         </div>
     </t>

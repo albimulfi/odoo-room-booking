@@ -38,6 +38,37 @@ export class RoomBookingDashboard extends Component {
     openBookings() {
         this.action.doAction("room_booking.room_booking_action");
     }
+
+
+    barWidth(value, values) {
+        const top = Math.max(0, ...values);
+        if (!top || !value) {
+            return 0;
+        }
+        return Math.max(2, Math.round((value / top) * 100));
+    }
+
+    roomWidth(room) {
+        return this.barWidth(room.hours, this.state.data.rooms.map((item) => item.hours));
+    }
+
+    stateWidth(row) {
+        return this.barWidth(row.count, this.state.data.states.map((item) => item.count));
+    }
+
+    formatHours(value) {
+        return String(value).replace(".", ",") + " jam";
+    }
+
+    openBooking(ev) {
+        this.action.doAction({
+            type: "ir.actions.act_window",
+            res_model: "room.booking",
+            res_id: Number(ev.currentTarget.dataset.id),
+            views: [[false, "form"]],
+            target: "current",
+        });
+    }
 }
 
 registry.category("actions").add("room_booking_dashboard.main", RoomBookingDashboard);
