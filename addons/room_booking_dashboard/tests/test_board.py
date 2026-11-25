@@ -1,0 +1,108 @@
+from datetime import datetime, timedelta
+from unittest.mock import patch
+
+from odoo import fields
+from odoo.exceptions import AccessError, UserError
+from odoo.tests import tagged
+from odoo.tests.common import TransactionCase
+
+
+@tagged('post_install', '-at_install')
+class TestRoomBookingBoard(TransactionCase):
+    NOW = datetime(2026, 10, 14, 10, 0)    # Rabu, 14 Oktober 2026, 10:00 UTC
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env = cls.env(context=dict(cls.env.context, tz='UTC', mail_notrack=True))
+        Users = cls.env['res.users'].with_context(no_reset_password=True)
+        g_user = cls.env.ref('room_booking.group_room_booking_user')
+        g_approver = cls.env.ref('room_booking.group_room_booking_approver')
+        cls.student = Users.create({
+            'name': 'Mahasiswa Board', 'login': 'board_mhs@kampus.test', 'email': 'board_mhs@kampus.test',
+            'groups_id': [(6, 0, [g_user.id])]})
+        cls.approver = Users.create({
+            'name': 'Approver Board', 'login': 'board_app@kampus.test', 'email': 'board_app@kampus.test',
+            'groups_id': [(6, 0, [g_approver.id])]})
+        cls.room_a = cls.env['room.room'].create({
+            'name': 'Board A', 'code': 'BRD-A', 'capacity': 50, 'opening_hour': 0.0, 'closing_hour': 24.0})
+        cls.room_b = cls.env['room.room'].create({
+            'name': 'Board B', 'code': 'BRD-B', 'capacity': 50, 'opening_hour': 0.0, 'closing_hour': 24.0})
+        cls.env['room.room'].search([('id', 'not in', (cls.room_a | cls.room_b).ids)]).write({'active': False})
+
+    def _booking(self, room, day_offset, start, end, state):
+        base = datetime(2026, 10, 14) + timedelta(days=day_offset)
+        booking = self.env['room.booking'].create({
+            'room_id': room.id, 'user_id': self.student.id, 'purpose': 'Tes board', 'attendees': 5,
+            'start_datetime': base + timedelta(hours=start), 'end_datetime': base + timedelta(hours=end)})
+        booking.write({'state': state})
+        return booking
+
+    def _prepare_data(self):
+        self._booking(self.room_a, 0, 8, 9, 'done')            # hari ini, 1 jam
+        self._booking(self.room_a, 0, 9.5, 11, 'approved')     # hari ini, sedang berlangsung, 1,5 jam
+        self._booking(self.room_b, 0, 13, 14, 'submitted')     # hari ini, menunggu
+        self._booking(self.room_b, 0, 6, 7, 'no_show')         # hari ini, tidak hadir
+        self._booking(self.room_b, 0, 15, 16, 'cancelled')     # dihitung di status, bukan di pemakaian
+        self._booking(self.room_a, -1, 9, 10, 'no_show')       # kemarin, bulan yang sama
+        self._booking(self.room_a, -1, 11, 12, 'done')         # kemarin, bulan yang sama
+        self._booking(self.room_a, -24, 9, 10, 'done')         # 20 September, bulan lalu
+        self.env.flush_all()
+
+    def _data(self, period='month', user=None):
+        with patch.object(fields.Datetime, 'now', return_value=self.NOW):
+            return self.env['room.booking.board'].with_user(user or self.approver).get_data(period)
+
+    def test_only_approver_can_read(self):
+        with self.assertRaises(AccessError):
+            self._data(user=self.student)
+
+    def test_unknown_period_is_rejected(self):
+        with self.assertRaises(UserError):
+            self._data('tahun_depan')
+
+    def test_realtime_figures_reuse_today_dashboard(self):
+        self._prepare_data()
+        now = self._data()['now']
+        self.assertEqual(now['today'], 4)       # selesai, disetujui, diajukan, tidak hadir
+        self.assertEqual(now['ongoing'], 1)
+        self.assertEqual(now['pending'], 1)
+
+    def test_this_month(self):
+        self._prepare_data()
+        data = self._data('month')
+        self.assertEqual(data['period']['label'], 'Oktober 2026')
+        stats = data['stats']
+        self.assertEqual(stats['total'], 7)                      # semua selain Draft di bulan ini
+        self.assertEqual(stats['done'], 2)
+        self.assertEqual(stats['no_show'], 2)
+        self.assertAlmostEqual(stats['attendance_rate'], 0.5)
+        by_state = {row['state']: row['count'] for row in data['states']}
+        self.assertEqual(by_state['cancelled'], 1)
+        self.assertEqual(by_state['approved'], 1)
+        self.assertEqual(len(data['rooms']), 1)                  # hanya yang Disetujui/Selesai
+        self.assertEqual(data['rooms'][0]['name'], 'Board A')
+        self.assertEqual(data['rooms'][0]['bookings'], 3)
+        self.assertAlmostEqual(data['rooms'][0]['hours'], 3.5)
+
+    def test_last_month(self):
+        self._prepare_data()
+        data = self._data('last_month')
+        self.assertEqual(data['period']['label'], 'September 2026')
+        self.assertEqual(data['stats']['total'], 1)
+        self.assertAlmostEqual(data['stats']['attendance_rate'], 1.0)
+        self.assertEqual([r['name'] for r in data['rooms']], ['Board A'])
+        self.assertAlmostEqual(data['rooms'][0]['hours'], 1.0)
+
+    def test_approval_queue(self):
+        self._prepare_data()
+        queue = self._data()['queue']
+        self.assertEqual(len(queue), 1)
+        self.assertEqual(queue[0]['room'], 'Board B')
+        self.assertTrue(queue[0]['reference'])
+
+    def test_empty_period_has_no_rate(self):
+        data = self._data('last_month')
+        self.assertIsNone(data['stats']['attendance_rate'])
+        self.assertIsNone(data['stats']['avg_usage'])
+        self.assertEqual(data['rooms'], [])
