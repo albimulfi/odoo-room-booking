@@ -1,0 +1,8 @@
+﻿python : C:\Users\USER\AppData\Local\Programs\Python\Python311\python.exe: can't open file 'D:\\Odoo17\\modul_custom\\room_booking\\odoo-bin': [Errno 
+2] No such file or directory
+At line:1 char:1
++ python odoo-bin -c odoo_room.CONF -d db_test_baru10 -i room_booking - ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (C:\Users\USER\A...le or directory:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
