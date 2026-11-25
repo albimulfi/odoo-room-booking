@@ -106,3 +106,21 @@ class TestRoomBookingBoard(TransactionCase):
         self.assertIsNone(data['stats']['attendance_rate'])
         self.assertIsNone(data['stats']['avg_usage'])
         self.assertEqual(data['rooms'], [])
+
+
+    def test_rooms_are_ordered_by_hours(self):
+        self._prepare_data()
+        self._booking(self.room_b, 0, 16, 21, 'approved')   # 5 jam, lebih banyak dari Board A (3,5 jam)
+        self.env.flush_all()
+        names = [room['name'] for room in self._data()['rooms']]
+        self.assertEqual(names, ['Board B', 'Board A'])
+
+    def test_queue_is_limited_and_ordered_by_start(self):
+        for hour in (14, 12, 10, 8, 6, 4, 2):    # sengaja tidak berurutan
+            self._booking(self.room_b, 1, hour, hour + 1, 'submitted')
+        self.env.flush_all()
+        data = self._data()
+        self.assertEqual(data['now']['pending'], 7)
+        self.assertEqual([item['start_label'] for item in data['queue']], [
+            '15 Okt 2026, 02:00', '15 Okt 2026, 04:00', '15 Okt 2026, 06:00',
+            '15 Okt 2026, 08:00', '15 Okt 2026, 10:00'])
