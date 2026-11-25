@@ -43,7 +43,10 @@ python odoo-bin -c odoo_room.CONF -d <db_test> --db-filter='^<db_test>$' -u room
 Test mencakup rumus angka (`test_board.py`) dan keberadaan menu, hak akses menu, serta berkas aset (`test_menu.py`).
 Tampilan OWL diuji manual.
 
-Catatan: setelah JS, XML, atau SCSS dashboard diubah, bundel aset dibangun ulang pada test berikutnya
+setelah JS, XML, atau SCSS dashboard diubah, bundel aset dibangun ulang pada test berikutnya
 (sekitar 20 detik). Bila itu bertepatan dengan test HTTP pertama, `setUpClass` dapat gagal sesaat dengan
 `no results to fetch`. Jalankan test modul dashboard terlebih dulu (cepat) agar aset terbangun,
 lalu jalankan test lengkap.
+> **Catatan:** jalankan test dengan `--http-port=8099`. Jika server dev sedang berjalan di port 8083,
+> request HTTP dari test bisa dijawab server itu (database lain), sehingga test login API gagal
+> dengan `401 invalid_credentials`.
