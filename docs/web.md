@@ -14,7 +14,7 @@ dan hanya memakai API `/api/v1` (lihat `api.md`), sehingga aturan bisnis sama de
 | `#/bookings` | Booking saya (filter status, paginasi) | `GET /bookings` |
 | `#/bookings/<id>` | Detail, ajukan, batalkan, check-in, kehadiran peserta | `GET /bookings/<id>`, `POST .../submit`, `.../cancel`, `.../check-in`, `GET/POST/DELETE .../attendees` |
 
-## Struktur berkas (`static/web/`)
+## Struktur berkas (addons/room_booking_web/static/web/)
 
 `api.js` (pemanggil API) → `core.js` (router, tampilan, notifikasi) → `util.js` (tanggal, alamat)
 → `view-*.js` (halaman) → `main.js` (menjalankan aplikasi). Urutannya ditentukan di `index.html`.

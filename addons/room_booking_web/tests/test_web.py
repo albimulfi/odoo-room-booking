@@ -13,7 +13,7 @@ class TestRoomBookingWebShell(HttpCase):
 
     def test_every_asset_in_the_shell_is_reachable(self):
         html = self.url_open('/booking').text
-        paths = re.findall(r'(?:src|href)="(/room_booking/static/web/[^"?]+)', html)
+        paths = re.findall(r'(?:src|href)="(/room_booking_web/static/web/[^"?]+)', html)
         self.assertGreaterEqual(len(paths), 9)   # 1 CSS + 8 JS
         for path in paths:
             res = self.url_open(path)
