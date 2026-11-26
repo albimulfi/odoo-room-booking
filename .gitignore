@@ -3,6 +3,7 @@ __pycache__/
 .idea/
 .vscode/
 *.log
+test_log*.txt
 *.conf
 *.CONF
 .env
