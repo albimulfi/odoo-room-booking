@@ -6,7 +6,7 @@
     'author': '[Albi Mulfi]',
     'website': 'https://github.com/albimulfi/odoo-room-booking',
     'license': 'LGPL-3',
-    'depends': ['room_booking'],
+    'depends': ['room_booking', 'room_booking_report'],
     'data': [
         'views/dashboard_menu.xml',
     ],

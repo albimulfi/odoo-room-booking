@@ -2,9 +2,9 @@ from odoo import api, models
 
 
 class ReportRoomBookingMonthly(models.AbstractModel):
-    """Penyedia data untuk template PDF 'room_booking.report_monthly'.
+    """Penyedia data untuk template PDF 'room_booking_report.report_monthly'.
     Nama model harus 'report.' + nama laporan agar Odoo menemukannya otomatis."""
-    _name = 'report.room_booking.report_monthly'
+    _name = 'report.room_booking_report.report_monthly'
     _description = 'Laporan Penggunaan Ruangan (PDF)'
 
     @api.model

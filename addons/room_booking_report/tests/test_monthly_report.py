@@ -148,7 +148,7 @@ class TestRoomBookingMonthlyReport(TransactionCase):
         self._prepare_data()
         wiz = self._wizard()
         html, _fmt = self.env['ir.actions.report'].with_user(self.approver)._render_qweb_html(
-            'room_booking.report_monthly', wiz.ids)
+            'room_booking_report.report_monthly', wiz.ids)
         html = html.decode()
         for text in ('Laporan Penggunaan Ruangan dan Fasilitas', '1 September 2026', 'Ruang Besar',
                      'Terlalu besar untuk kebutuhan nyata', 'Ruang Sepi', 'HIMA Tes', 'Approver Bln'):
@@ -161,5 +161,5 @@ class TestRoomBookingMonthlyReport(TransactionCase):
         self.assertTrue(self.env.is_admin())
         action = wiz.action_print()
         self.assertEqual(action['type'], 'ir.actions.report')
-        self.assertEqual(action['report_name'], 'room_booking.report_monthly')
+        self.assertEqual(action['report_name'], 'room_booking_report.report_monthly')
         self.assertEqual(action['context']['active_ids'], wiz.ids)

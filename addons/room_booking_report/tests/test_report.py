@@ -133,3 +133,15 @@ class TestRoomBookingReport(TransactionCase):
         self._set_report_timezone('Bukan/ZonaWaktu')
         row = self._report_row_at(datetime(2026, 10, 14, 2, 0))
         self.assertEqual(row.hour_slot, '09:00')
+
+    def test_report_uses_present_count(self):
+        booking = self._booking(self.big, 8, 'approved', attendees=3)
+        for i in range(2):
+            self.env['room.booking.attendee'].create({
+                'booking_id': booking.id, 'name': 'Peserta %s' % i, 'identifier': 'NIM%s' % i})
+        booking.write({'state': 'done'})
+        self.env.flush_all()
+        row = self.env['room.booking.report'].search([('booking_id', '=', booking.id)])
+        self.assertEqual(row.attendees, 3)
+        self.assertEqual(row.present_count, 2)
+

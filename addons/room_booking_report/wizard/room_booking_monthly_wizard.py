@@ -5,9 +5,9 @@ import pytz
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
-from ..models.room_booking import PURPOSE_TYPES
+from odoo.addons.room_booking.models.room_booking import PURPOSE_TYPES
 from ..models.room_booking_report import WEEKDAYS
-from ..models.room_room import ROOM_TYPES
+from odoo.addons.room_booking.models.room_room import ROOM_TYPES
 
 MONTH_NAMES = [
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -61,7 +61,7 @@ class RoomBookingMonthlyWizard(models.TransientModel):
     def action_print(self):
         self.ensure_one()
         # config=False: template ini tidak memakai layout dokumen perusahaan, jadi lewati dialog pengaturannya
-        return self.env.ref('room_booking.action_report_monthly').report_action(self, config=False)
+        return self.env.ref('room_booking_report.action_report_monthly').report_action(self, config=False)
 
     # ------------------------------------------------------------------
     # Pengumpulan data laporan

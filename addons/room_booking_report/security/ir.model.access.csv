@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_room_booking_report_approver,room.booking.report.approver,model_room_booking_report,room_booking.group_room_booking_approver,1,0,0,0
+access_room_booking_monthly_wizard_approver,room.booking.monthly.wizard.approver,model_room_booking_monthly_wizard,room_booking.group_room_booking_approver,1,1,1,1

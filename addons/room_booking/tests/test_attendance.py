@@ -114,16 +114,3 @@ class TestRoomBookingAttendance(TransactionCase):
         self.assertEqual(booking.attendee_count, 0)
         booking.unlink()
 
-    def test_report_uses_present_count(self):
-        booking = self._booking('approved', 3, 3)
-        for i in range(2):
-            self.env['room.booking.attendee'].create({
-                'booking_id': booking.id,
-                'name': 'Peserta %s' % i,
-                'identifier': 'NIM%s' % i,
-            })
-        booking.state = 'done'
-        self.env.flush_all()
-        row = self.env['room.booking.report'].search([('booking_id', '=', booking.id)])
-        self.assertEqual(row.attendees, 3)
-        self.assertEqual(row.present_count, 2)

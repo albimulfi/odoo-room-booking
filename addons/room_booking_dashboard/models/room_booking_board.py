@@ -6,8 +6,8 @@ from dateutil.relativedelta import relativedelta
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
-from odoo.addons.room_booking.models.room_booking_report import REPORT_STATES
-from odoo.addons.room_booking.wizard.room_booking_monthly_wizard import MONTH_NAMES
+from odoo.addons.room_booking_report.models.room_booking_report import REPORT_STATES
+from odoo.addons.room_booking_report.wizard.room_booking_monthly_wizard import MONTH_NAMES
 
 PERIODS = ('month', 'last_month')
 USED_STATES = ('approved', 'done')

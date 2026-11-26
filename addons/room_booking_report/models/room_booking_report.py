@@ -2,8 +2,8 @@ import pytz
 
 from odoo import fields, models, tools
 
-from .room_booking import PURPOSE_TYPES
-from .room_room import ROOM_TYPES
+from odoo.addons.room_booking.models.room_booking import PURPOSE_TYPES
+from odoo.addons.room_booking.models.room_room import ROOM_TYPES
 
 CAMPUS_ROLES = [
     ('student', 'Mahasiswa'),
