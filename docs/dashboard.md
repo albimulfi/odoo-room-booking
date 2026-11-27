@@ -10,6 +10,8 @@ Komponen OWL (`static/src/js/dashboard.js`) memanggil satu method server,
 dan hak akses dicek di sana: pengguna selain Approver dan Admin Fasilitas mendapat `AccessError`.
 Periode yang tersedia: `month` (bulan ini) dan `last_month` (bulan lalu), menurut zona waktu pengguna.
 
+get_data ikut mengirim period.date_from dan period.date_to untuk tombol laporan.
+
 ## Arti tiap angka
 
 **Saat ini** (tidak terpengaruh periode; memakai ulang rumus menu *Kondisi Hari Ini*)
@@ -32,6 +34,9 @@ Periode yang tersedia: `month` (bulan ini) dan `last_month` (bulan lalu), menuru
 | Ruangan paling sering dipakai | Lima ruangan teratas menurut jam terpakai (Disetujui dan Selesai) |
 | Status booking | Jumlah booking per status |
 | Antrean persetujuan | Lima booking Diajukan dengan jadwal paling dekat |
+| Pemakaian per jenis pemohon	 | Jam dan jumlah booking Disetujui dan Selesai menurut Jenis Pengguna Kampus pemohon (Mahasiswa, Dosen, Staf; "Lainnya" bila belum diisi) |
+| Organisasi / unit paling aktif	 | Lima organisasi atau unit teratas menurut jam terpakai (Disetujui dan Selesai); booking tanpa organisasi tidak ikut |
+| Tombol Laporan bulanan (PDF) | Membuka wizard laporan dengan periode yang sedang dipilih; untuk "Bulan ini" sampai hari ini |
 
 ## Pengujian
 
