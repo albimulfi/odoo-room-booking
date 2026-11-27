@@ -104,6 +104,8 @@ const ACTIONS = {
       ['Peserta terdaftar', booking.attendees],
       ['Catatan', booking.notes],
       ['Diajukan', stamp(booking.submitted_at)],
+      ['Menunggu persetujuan', (booking.approvers || []).join(', ')],
+      ['Diproses oleh', booking.processed_by],
       ['Check-in', stamp(booking.checked_in_at)],
       ['Alasan penolakan', booking.reject_reason],
     ];

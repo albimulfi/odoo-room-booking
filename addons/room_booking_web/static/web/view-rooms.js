@@ -79,6 +79,7 @@
       '<div class="room-head"><div><h2>' + esc(room.name) + '</h2><p class="muted">' + detail + '</p></div>' +
       '<span class="badge">' + room.capacity + ' orang</span></div>' +
       '<p class="muted">Jam operasional ' + esc(room.opening_time) + '–' + esc(room.closing_time) + '</p>' +
+      ((room.managers || []).length ? '<p class="muted">Penanggung jawab: ' + esc(room.managers.join(', ')) + '</p>' : '') +
       (chips ? '<div class="chips">' + chips + '</div>' : '') +
       '<div class="actions">' +
       '<button class="btn" type="button" data-action="slots" data-room="' + room.id + '">Lihat jadwal</button>' +

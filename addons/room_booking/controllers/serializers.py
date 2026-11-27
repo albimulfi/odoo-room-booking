@@ -52,6 +52,9 @@ def booking_to_dict(booking):
         'state': booking.state,
         'state_label': state_labels.get(booking.state),
         'reject_reason': booking.reject_reason or None,
+        'approvers': ([user.name for user in booking.room_id.manager_ids if user.active]
+                      if booking.state == 'submitted' else []),
+        'processed_by': booking.approver_id.name or None,
         'submitted_at': format_datetime(booking.submitted_datetime),
         'checked_in_at': format_datetime(booking.check_in_datetime),
         'attendees_present': booking.attendee_count,

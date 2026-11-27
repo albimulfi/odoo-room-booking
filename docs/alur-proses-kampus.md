@@ -17,3 +17,6 @@
 
 ## Belum diputuskan
 Apakah jadwal kuliah reguler juga memakai ruangan yang sama. Jika ya, diperlukan fitur menutup ruangan pada jam kuliah.
+
+## Aturan 
+Ruangan tanpa penanggung jawab tidak bisa diajukan, hanya penanggung jawab ruangan atau Admin Fasilitas yang memproses, dan memproses booking milik sendiri hanya boleh Admin Fasilitas.
