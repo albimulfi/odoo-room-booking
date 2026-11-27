@@ -135,6 +135,8 @@ const ACTIONS = {
       (buttons.length ? '<div class="actions">' + buttons.join('') + '</div>' : '') +
       '</section>' +
       (booking.can_record_attendance
+        ? '<section class="card" id="qr-panel"><p class="muted">Memuat QR…</p></section>' : '') +
+      (booking.can_record_attendance
         ? '<section class="card" id="attendance"><p class="muted">Memuat kehadiran…</p></section>' : '');
   }
 
@@ -167,11 +169,60 @@ const ACTIONS = {
       });
     });
     if (booking.can_record_attendance) {
+      loadQr(booking).catch(RB.handleError);
       loadAttendance(booking, false).catch(RB.handleError);
     }
   }
 
     const SOURCE_LABELS = { manual: 'dicatat manual', qr: 'pindai QR', card: 'kartu' };
+
+    function qrHtml(data) {
+    return '<h2>QR check-in peserta</h2>' +
+      '<p class="muted">Bagikan QR atau tautan ini kepada peserta. Berlaku pukul ' +
+      esc(RB.isoTime(data.opens_at)) + '–' + esc(RB.isoTime(data.closes_at)) +
+      '. Peserta yang tidak bisa memindai dapat Anda catat manual di bawah.</p>' +
+      '<div class="qr"><img src="' + esc(data.image_url) + '" width="240" height="240" ' +
+      'alt="QR check-in peserta"></div>' +
+      '<label>Tautan check-in<input id="qr-url" class="url-field" readonly value="' + esc(data.url) + '"></label>' +
+      '<p class="muted small">' + data.scanned + ' peserta tercatat lewat QR</p>' +
+      '<div class="actions">' +
+      '<button class="btn" type="button" id="qr-copy">Salin tautan</button>' +
+      '<button class="btn" type="button" id="qr-refresh">Segarkan</button>' +
+      '<button class="btn" type="button" id="qr-reset">Buat ulang QR</button></div>';
+  }
+
+  async function loadQr(booking) {
+    const box = document.getElementById('qr-panel');
+    if (!box) { return; }
+    let data;
+    try {
+      data = await RB.api.get('/bookings/' + booking.id + '/qr');
+    } catch (error) {
+      if (error.status === 401) { throw error; }
+      box.innerHTML = '<h2>QR check-in peserta</h2><p class="error">' + esc(error.message) + '</p>';
+      return;
+    }
+    box.innerHTML = qrHtml(data);
+    document.getElementById('qr-copy').addEventListener('click', async function () {
+      try {
+        await navigator.clipboard.writeText(data.url);
+        RB.toast('Tautan disalin.', 'ok');
+      } catch (error) {
+        document.getElementById('qr-url').select();
+        RB.toast('Tekan Ctrl+C untuk menyalin tautan.', 'ok');
+      }
+    });
+    document.getElementById('qr-refresh').addEventListener('click', function () {
+      Promise.all([loadQr(booking), loadAttendance(booking, false)]).catch(RB.handleError);
+    });
+    document.getElementById('qr-reset').addEventListener('click', function () {
+      if (!window.confirm('QR dan tautan lama tidak akan berlaku lagi. Lanjutkan?')) { return; }
+      RB.api.post('/bookings/' + booking.id + '/qr/reset', {}).then(function () {
+        RB.toast('QR dibuat ulang.', 'ok');
+        return loadQr(booking);
+      }).catch(RB.handleError);
+    });
+  }
 
   function attendeeItem(attendee) {
     const who = esc(attendee.name) +

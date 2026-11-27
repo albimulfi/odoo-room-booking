@@ -34,9 +34,14 @@
     if (location.hash === hash) { RB.route(); } else { location.hash = hash; }
   };
 
-  // Daftarkan halaman: pola alamat, fungsi penampil, dan opsi { public: true }.
+  // Daftarkan halaman: pola alamat, fungsi penampil, dan opsi:
+  // { public: true } hanya untuk yang belum login (mis. halaman masuk);
+  // { open: true } untuk siapa saja, login atau tidak (mis. check-in peserta).
   RB.addRoute = function (pattern, render, options) {
-    routes.push({ pattern: pattern, render: render, isPublic: !!(options && options.public) });
+    routes.push({
+      pattern: pattern, render: render,
+      isPublic: !!(options && options.public), isOpen: !!(options && options.open),
+    });
   };
 
   RB.handleError = function (error) {
@@ -92,8 +97,10 @@
         '<p><a href="#/">Kembali ke beranda</a></p></section>');
       return;
     }
-    if (!found.route.isPublic && !RB.state.user) { RB.go('#/login'); return; }
-    if (found.route.isPublic && RB.state.user) { RB.go('#/'); return; }
+    if (!found.route.isOpen) {
+      if (!found.route.isPublic && !RB.state.user) { RB.go('#/login'); return; }
+      if (found.route.isPublic && RB.state.user) { RB.go('#/'); return; }
+    }
     renderTopbar();
     try {
       await found.route.render(found.match);
