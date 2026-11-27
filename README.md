@@ -48,11 +48,12 @@ Target: `0 failed, 0 error(s)`.
 ## Parameter sistem (opsional)
 Settings → Technical → System Parameters
 
-| Key | Bawaan | Fungsi |
-|---|---|---|
+| Key                                 | Bawaan | Fungsi |
+|-------------------------------------|---|---|
 | `room_booking.noshow_grace_minutes` | 15 | Toleransi check-in setelah acara dimulai |
-| `room_booking.reminder_hours` | 24 | Pengingat approver setelah menunggu sekian jam |
-| `room_booking.max_no_show` | 3 | Batas tidak hadir dalam 30 hari (0 = nonaktif) |
+| `room_booking.reminder_hours`       | 24 | Pengingat approver setelah menunggu sekian jam |
+| `room_booking.max_no_show`          | 3 | Batas tidak hadir dalam 30 hari (0 = nonaktif) |
+| `room_booking.public_base_url`      || alamat dasar yang dimasukkan ke QR|
 
 ## Menjalankan test
 ```

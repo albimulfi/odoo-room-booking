@@ -13,6 +13,7 @@ dan hanya memakai API `/api/v1` (lihat `api.md`), sehingga aturan bisnis sama de
 | `#/new?room=..&date=..&from=..&to=..&n=..` | Formulir booking baru | `GET /rooms/<id>`, `POST /bookings` |
 | `#/bookings` | Booking saya (filter status, paginasi) | `GET /bookings` |
 | `#/bookings/<id>` | Detail, ajukan, batalkan, check-in, kehadiran peserta | `GET /bookings/<id>`, `POST .../submit`, `.../cancel`, `.../check-in`, `GET/POST/DELETE .../attendees` |
+|`#/checkin/<token>`|
 
 ## Struktur berkas (addons/room_booking_web/static/web/)
 

@@ -50,11 +50,15 @@ diajukan tidak meninggalkan draf.
 ## Autentikasi
 
 | Metode | Path | Keterangan |
-|---|---|---|
+|---|---|--|
 | GET | `/ping` | Cek layanan (tanpa login). `data.api_version` berisi versi API. |
 | POST | `/auth/login` | Body: `login`, `password`, opsional `db`. Mengembalikan profil. |
 | POST | `/auth/logout` | Mengakhiri sesi. |
 | GET | `/me` | Profil: `id`, `name`, `login`, `campus_role`, `campus_role_label`, `campus_number`, `is_approver`. |
+| GET | `/bookings/<id>/qr` | |
+| POST | `/bookings/<id>/qr/reset` | |
+| GET | `/checkin/<token>`|  |
+| POST | `/checkin/<token>`|  |
 
 ## Data pilihan
 
