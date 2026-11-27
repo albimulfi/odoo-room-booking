@@ -89,8 +89,10 @@ DEFAULT_TZ = 'Asia/Jakarta'
 
 
 def _user_tz():
+    user = request.env.user
+    name = DEFAULT_TZ if user._is_public() else (user.tz or DEFAULT_TZ)
     try:
-        return pytz.timezone(request.env.user.tz or DEFAULT_TZ)
+        return pytz.timezone(name)
     except pytz.UnknownTimeZoneError:
         return pytz.timezone(DEFAULT_TZ)
 

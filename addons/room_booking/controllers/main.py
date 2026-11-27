@@ -1,3 +1,5 @@
+from urllib.parse import urlencode
+
 from odoo import fields, http
 from odoo.exceptions import AccessDenied
 from odoo.http import request
@@ -337,3 +339,90 @@ class RoomBookingApi(http.Controller):
             raise ApiError('not_found', 'Data peserta tidak ditemukan.', 404)
         attendee.unlink()
         return json_ok({'deleted': True, 'present': booking.attendee_count})
+
+    # ------------------------------------------------------------------
+    # QR check-in peserta
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _qr_payload(booking):
+        booking._ensure_checkin_token()
+        base = request.env['ir.config_parameter'].sudo().get_param('room_booking.public_base_url') \
+            or request.httprequest.host_url
+        url = '%s/booking#/checkin/%s' % (base.rstrip('/'), booking.checkin_token)
+        opens, closes = booking._qr_window()
+        return {
+            'booking_id': booking.id,
+            'token': booking.checkin_token,
+            'url': url,
+            'image_url': '/report/barcode?' + urlencode(
+                {'barcode_type': 'QR', 'value': url, 'width': 280, 'height': 280}),
+            'opens_at': format_datetime(opens),
+            'closes_at': format_datetime(closes),
+            'scanned': len(booking.attendee_ids.filtered(lambda a: a.source == 'qr')),
+        }
+
+    def _get_owned_booking(self, booking_id):
+        """QR hanya untuk pemohon booking itu sendiri."""
+        booking = self._get_booking(booking_id)
+        if booking.user_id != request.env.user:
+            raise ApiError('forbidden', 'Hanya pemohon yang dapat melihat QR booking ini.', 403)
+        if booking.state not in ('approved', 'done'):
+            raise ApiError('qr_unavailable', 'QR tersedia setelah booking disetujui.', 409)
+        return booking
+
+    @staticmethod
+    def _get_booking_by_token(token):
+        booking = request.env['room.booking']._find_by_checkin_token(token)
+        if not booking:
+            raise ApiError('not_found', 'Tautan check-in tidak dikenali.', 404)
+        return booking
+
+    @http.route(API_PREFIX + '/bookings/<int:booking_id>/qr', type='http', auth='public',
+                methods=['GET'], csrf=False)
+    @api_endpoint()
+    def booking_qr(self, booking_id):
+        return json_ok(self._qr_payload(self._get_owned_booking(booking_id)))
+
+    @http.route(API_PREFIX + '/bookings/<int:booking_id>/qr/reset', type='http', auth='public',
+                methods=['POST'], csrf=False)
+    @api_endpoint()
+    def booking_qr_reset(self, booking_id):
+        require_json_content_type()
+        booking = self._get_owned_booking(booking_id)
+        booking._reset_checkin_token()
+        return json_ok(self._qr_payload(booking))
+
+    @http.route(API_PREFIX + '/checkin/<string:token>', type='http', auth='public',
+                methods=['GET'], csrf=False)
+    @api_endpoint(login_required=False)
+    def checkin_info(self, token):
+        booking = self._get_booking_by_token(token)
+        return json_ok({
+            'room': booking.room_id.name,
+            'purpose': booking.purpose,
+            'start': format_datetime(booking.start_datetime),
+            'end': format_datetime(booking.end_datetime),
+            'status': booking._qr_window_status(),
+        })
+
+    @http.route(API_PREFIX + '/checkin/<string:token>', type='http', auth='public',
+                methods=['POST'], csrf=False)
+    @api_endpoint(login_required=False)
+    def checkin_submit(self, token):
+        body = get_json_body()
+        booking = self._get_booking_by_token(token)
+        name = (body.get('name') or '').strip()
+        identifier = (body.get('identifier') or '').strip()
+        if not name:
+            raise ApiError('missing_field', 'Nama wajib diisi.')
+        if not identifier:
+            raise ApiError('missing_field', 'NIM / NIP wajib diisi.')
+        if len(name) > 120 or len(identifier) > 40:
+            raise ApiError('invalid_parameter', 'Nama maksimal 120 karakter dan NIM / NIP maksimal 40 karakter.')
+        attendee, already = booking._register_qr_attendee(name, identifier)
+        return json_ok({
+            'name': attendee.name,
+            'identifier': attendee.identifier,
+            'already_recorded': already,
+            'checked_in_at': format_datetime(attendee.checkin_datetime),
+        }, status=200 if already else 201)
