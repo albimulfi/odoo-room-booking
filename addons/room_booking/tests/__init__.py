@@ -5,4 +5,5 @@ from . import test_api_rooms
 from . import test_api_bookings
 from . import test_api_attendance
 from . import test_approval
+from . import test_qr_checkin
 

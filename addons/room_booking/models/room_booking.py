@@ -1,3 +1,4 @@
+import secrets
 from datetime import timedelta
 
 from odoo import _, api, fields, models
@@ -62,6 +63,7 @@ class RoomBooking(models.Model):
     check_in_datetime = fields.Datetime(string='Waktu Check-in', readonly=True, copy=False, tracking=True)
     submitted_datetime = fields.Datetime(string='Waktu Diajukan', readonly=True, copy=False)
     reminder_sent = fields.Boolean(string='Pengingat Terkirim', default=False, copy=False)
+    checkin_token = fields.Char(string='Token Check-in QR', copy=False, index=True, readonly=True)
     company_id = fields.Many2one('res.company', string='Perusahaan', default=lambda self: self.env.company)
 
     _sql_constraints = [
@@ -354,6 +356,66 @@ class RoomBooking(models.Model):
             if now > rec.end_datetime:
                 raise ValidationError(_("Waktu booking sudah berakhir, check-in tidak dapat dilakukan."))
         self.write({'check_in_datetime': now})
+
+    # ------------------------------------------------------------------
+    # Check-in peserta lewat QR
+    # ------------------------------------------------------------------
+    def _ensure_checkin_token(self):
+        """Buat token check-in bila belum ada (tetap sama sampai pemohon membuat ulang)."""
+        for rec in self:
+            if not rec.checkin_token:
+                rec.sudo().checkin_token = secrets.token_urlsafe(16)
+        return self
+
+    def _reset_checkin_token(self):
+        for rec in self:
+            rec.sudo().checkin_token = secrets.token_urlsafe(16)
+        return self
+
+    @api.model
+    def _find_by_checkin_token(self, token):
+        """Cari booking dari token. Hasilnya sudo karena pemindai tidak perlu login."""
+        if not token or len(token) > 64:
+            return self.browse()
+        return self.sudo().search([('checkin_token', '=', token)], limit=1)
+
+    def _qr_window(self):
+        """(buka, tutup): sama dengan jendela check-in pemohon."""
+        self.ensure_one()
+        return self.start_datetime - timedelta(minutes=CHECKIN_EARLY_MINUTES), self.end_datetime
+
+    def _qr_window_status(self, now=None):
+        """'open', 'not_yet', 'closed', atau 'unavailable' (booking belum/tidak berlaku)."""
+        self.ensure_one()
+        if self.state not in ('approved', 'done'):
+            return 'unavailable'
+        now = now or fields.Datetime.now()
+        opens, closes = self._qr_window()
+        if now < opens:
+            return 'not_yet'
+        if now > closes:
+            return 'closed'
+        return 'open'
+
+    def _register_qr_attendee(self, name, identifier, now=None):
+        """Catat kehadiran peserta dari pindai QR. Mengembalikan (peserta, sudah_tercatat)."""
+        self.ensure_one()
+        status = self._qr_window_status(now)
+        if status != 'open':
+            messages = {
+                'unavailable': _("Booking ini tidak menerima check-in."),
+                'not_yet': _("Check-in peserta baru dibuka %s menit sebelum acara dimulai.")
+                % CHECKIN_EARLY_MINUTES,
+                'closed': _("Waktu check-in sudah berakhir. "
+                            "Minta pemohon mencatat kehadiran Anda secara manual."),
+            }
+            raise ValidationError(messages[status])
+        existing = self.attendee_ids.filtered(lambda a: a.identifier == identifier)
+        if existing:
+            return existing[0], True
+        attendee = self.env['room.booking.attendee'].sudo().create({
+            'booking_id': self.id, 'name': name, 'identifier': identifier, 'source': 'qr'})
+        return attendee, False
 
     def action_done(self):
         self._check_can_approve()
