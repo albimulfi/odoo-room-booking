@@ -5,13 +5,17 @@
             <div t-attf-class="rb_scroll {{ state.refreshing ? 'rb_dim' : '' }}">
                 <div class="rb_head">
                     <h1>Dashboard Reservasi Ruangan</h1>
-                    <div class="btn-group" role="group" aria-label="Periode">
-                        <button type="button" data-period="month" t-on-click="setPeriod"
-                                t-attf-class="btn btn-sm {{ state.period === 'month' ? 'btn-primary' : 'btn-secondary' }}"
-                                t-att-aria-pressed="state.period === 'month' ? 'true' : 'false'">Bulan ini</button>
-                        <button type="button" data-period="last_month" t-on-click="setPeriod"
-                                t-attf-class="btn btn-sm {{ state.period === 'last_month' ? 'btn-primary' : 'btn-secondary' }}"
-                                t-att-aria-pressed="state.period === 'last_month' ? 'true' : 'false'">Bulan lalu</button>
+                    <div class="rb_actions">
+                        <div class="btn-group" role="group" aria-label="Periode">
+                            <button type="button" data-period="month" t-on-click="setPeriod"
+                                    t-attf-class="btn btn-sm {{ state.period === 'month' ? 'btn-primary' : 'btn-secondary' }}"
+                                    t-att-aria-pressed="state.period === 'month' ? 'true' : 'false'">Bulan ini</button>
+                            <button type="button" data-period="last_month" t-on-click="setPeriod"
+                                    t-attf-class="btn btn-sm {{ state.period === 'last_month' ? 'btn-primary' : 'btn-secondary' }}"
+                                    t-att-aria-pressed="state.period === 'last_month' ? 'true' : 'false'">Bulan lalu</button>
+                        </div>
+                        <button t-if="state.data" type="button" class="btn btn-sm btn-outline-primary"
+                                t-on-click="openMonthlyReport">Laporan bulanan (PDF)</button>
                     </div>
                 </div>
 
@@ -79,7 +83,32 @@
                             </div>
                             <p t-else="" class="rb_muted">Belum ada booking disetujui pada periode ini.</p>
                         </section>
-
+                        <section class="rb_panel">
+                            <h2 class="rb_panel_title">Pemakaian per jenis pemohon</h2>
+                            <div t-foreach="state.data.requesters" t-as="row" t-key="row.key" class="rb_row">
+                                <span class="rb_row_name" t-att-title="row.label" t-esc="row.label"/>
+                                <div class="rb_track">
+                                    <div class="rb_fill" t-attf-style="width: {{ requesterWidth(row) }}%"/>
+                                </div>
+                                <span class="rb_row_value" t-att-title="row.bookings + ' booking'"
+                                      t-esc="formatHours(row.hours)"/>
+                            </div>
+                            <p class="rb_hint">Jam terpakai (Disetujui dan Selesai). Arahkan kursor ke jam untuk melihat jumlah booking.</p>
+                        </section>
+                        <section class="rb_panel">
+                            <h2 class="rb_panel_title">Organisasi / unit paling aktif</h2>
+                            <div t-if="state.data.organizations.length">
+                                <div t-foreach="state.data.organizations" t-as="org" t-key="org.id" class="rb_row">
+                                    <span class="rb_row_name" t-att-title="org.name" t-esc="org.name"/>
+                                    <div class="rb_track">
+                                        <div class="rb_fill" t-attf-style="width: {{ organizationWidth(org) }}%"/>
+                                    </div>
+                                    <span class="rb_row_value" t-att-title="org.bookings + ' booking'"
+                                          t-esc="formatHours(org.hours)"/>
+                                </div>
+                            </div>
+                            <p t-else="" class="rb_muted">Belum ada booking dengan organisasi pada periode ini.</p>
+                        </section>
                         <section class="rb_panel">
                             <h2 class="rb_panel_title">Status booking</h2>
                             <div t-foreach="state.data.states" t-as="row" t-key="row.state" class="rb_row">
@@ -91,7 +120,6 @@
                                 <span class="rb_row_value" t-esc="row.count"/>
                             </div>
                         </section>
-
                         <section class="rb_panel">
                             <h2 class="rb_panel_title">Antrean persetujuan</h2>
                             <div t-if="state.data.queue.length">

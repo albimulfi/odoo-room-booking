@@ -70,6 +70,25 @@ export class RoomBookingDashboard extends Component {
         return this.barWidth(room.hours, this.state.data.rooms.map((item) => item.hours));
     }
 
+        requesterWidth(row) {
+        return this.barWidth(row.hours, this.state.data.requesters.map((item) => item.hours));
+    }
+
+    organizationWidth(row) {
+        return this.barWidth(row.hours, this.state.data.organizations.map((item) => item.hours));
+    }
+
+    openMonthlyReport() {
+        // Wizard laporan terbuka dengan periode yang sedang dipilih di dashboard.
+        const period = this.state.data.period;
+        this.action.doAction("room_booking_report.room_booking_monthly_wizard_action", {
+            additionalContext: {
+                default_date_from: period.date_from,
+                default_date_to: period.date_to,
+            },
+        });
+    }
+
     stateWidth(row) {
         return this.barWidth(row.count, this.state.data.states.map((item) => item.count));
     }
