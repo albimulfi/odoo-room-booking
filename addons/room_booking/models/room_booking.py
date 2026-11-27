@@ -102,7 +102,7 @@ class RoomBooking(models.Model):
         for rec in self:
             rec.display_name = '%s - %s' % (rec.name, rec.room_id.name) if rec.room_id else rec.name
 
-    @api.depends('room_id.manager_ids')
+    @api.depends('room_id.manager_ids', 'user_id')
     @api.depends_context('uid')
     def _compute_can_approve(self):
         for rec in self:
@@ -217,9 +217,14 @@ class RoomBooking(models.Model):
         return group.sudo().users.filtered(lambda u: u.active)
 
     def _notify_approvers(self):
-        """Buat aktivitas 'To Do' untuk setiap approver (muncul di ikon jam di bar atas)."""
+        """Buat aktivitas 'To Do' untuk setiap approver (muncul di ikon jam di bar atas).
+        Jika satu-satunya pengelola adalah pemohon sendiri, kirim ke Admin Fasilitas."""
         for rec in self:
-            for approver in rec._get_approver_users() - rec.user_id:
+            approvers = rec._get_approver_users() - rec.user_id
+            if not approvers:
+                admins = self.env.ref('room_booking.group_room_booking_manager').sudo().users
+                approvers = admins.filtered(lambda u: u.active) - rec.user_id
+            for approver in approvers:
                 rec.sudo().activity_schedule(
                     'mail.mail_activity_data_todo',
                     date_deadline=fields.Date.context_today(rec),
@@ -257,13 +262,16 @@ class RoomBooking(models.Model):
     # ------------------------------------------------------------------
     def _can_approve(self):
         """True jika user saat ini berwenang memproses booking ini:
-        Admin Fasilitas (semua ruangan), atau Approver yang menjadi pengelola ruangan tersebut,
-        atau Approver mana pun jika ruangan belum punya pengelola."""
+        Admin Fasilitas (semua ruangan, termasuk booking miliknya sendiri), atau Approver yang
+        menjadi pengelola ruangan tersebut dan bukan pemohonnya. Booking lama pada ruangan tanpa
+        pengelola masih dapat diproses Approver mana pun."""
         self.ensure_one()
         user = self.env.user
         if user.has_group('room_booking.group_room_booking_manager'):
             return True
         if not user.has_group('room_booking.group_room_booking_approver'):
+            return False
+        if self.user_id == user:
             return False
         managers = self.room_id.manager_ids
         return not managers or user in managers
@@ -272,8 +280,13 @@ class RoomBooking(models.Model):
         for rec in self:
             if rec._can_approve():
                 continue
-            if not self.env.user.has_group('room_booking.group_room_booking_approver'):
+            user = self.env.user
+            if not user.has_group('room_booking.group_room_booking_approver'):
                 raise AccessError(_("Hanya Approver yang dapat melakukan aksi ini."))
+            if rec.user_id == user:
+                raise AccessError(
+                    _("Anda tidak dapat memproses booking milik sendiri. "
+                      "Booking ini diproses penanggung jawab lain atau Admin Fasilitas."))
             raise AccessError(
                 _("Anda bukan pengelola %s, sehingga tidak dapat memproses booking ini.") % rec.room_id.name)
 
@@ -291,6 +304,10 @@ class RoomBooking(models.Model):
                     _("Waktu mulai booking (%(start)s) sudah lewat. Waktu sekarang: %(now)s. "
                       "Pilih waktu di masa depan.") % {
                         'start': rec._fmt_dt(rec.start_datetime), 'now': rec._fmt_dt(now)})
+            if not rec.room_id.manager_ids.filtered('active'):
+                raise ValidationError(
+                    _("%s belum memiliki penanggung jawab, sehingga booking belum dapat diajukan. "
+                      "Hubungi Admin Fasilitas.") % rec.room_id.name)
             rec._check_no_show_limit()
         self.write({'state': 'submitted', 'submitted_datetime': now, 'reminder_sent': False})
         self._notify_approvers()

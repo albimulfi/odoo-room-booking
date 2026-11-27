@@ -19,6 +19,7 @@ def room_to_dict(room, detail=False):
         'opening_time': format_hour(room.opening_hour),
         'closing_time': format_hour(room.closing_hour),
         'image_url': '/web/image/room.room/%d/image_128' % room.id,
+        'managers': [user.name for user in room.manager_ids if user.active],
     }
     if detail:
         data['description'] = room.description or None

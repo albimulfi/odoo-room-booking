@@ -35,6 +35,10 @@
                         <label for="name"/>
                         <h1><field name="name" placeholder="mis. Ruang Rapat A"/></h1>
                     </div>
+                    <div class="alert alert-warning" role="alert" invisible="manager_ids">
+                        Ruangan ini belum punya penanggung jawab, sehingga booking-nya
+                        <strong>belum dapat diajukan</strong>. Pilih Pengelola / Approver di bawah.
+                    </div>
                     <group>
                         <group string="Informasi Umum">
                             <field name="code"/>

@@ -17,9 +17,12 @@ class TestRoomBookingApiBookings(ApiHttpCase):
         super().setUpClass()
         cls.user = cls.create_api_user('Pemohon API', 'pemohon_api@kampus.test')
         cls.other = cls.create_api_user('Pemohon Lain', 'lain_api@kampus.test')
+        cls.pic = cls.create_api_user(
+            'PIC API', 'pic_api@kampus.test', group='room_booking.group_room_booking_approver')
         Room = cls.env['room.room']
         cls.room = Room.create({'name': 'Ruang Booking API', 'code': 'BK-API', 'capacity': 10,
-                                'opening_hour': 0.0, 'closing_hour': 24.0})
+                                'opening_hour': 0.0, 'closing_hour': 24.0,
+                                'manager_ids': [(6, 0, [cls.pic.id])]})
         # 3 hari lagi pukul 03:00 UTC (di masa depan, jauh dari tengah malam)
         cls.start = (datetime.utcnow() + timedelta(days=3)).replace(
             hour=3, minute=0, second=0, microsecond=0)
@@ -46,6 +49,7 @@ class TestRoomBookingApiBookings(ApiHttpCase):
         self.assertEqual(res.status_code, 201, res.text)
         data = res.json()['data']
         self.assertEqual(data['state'], 'submitted')
+        self.assertEqual(data['approvers'], ['PIC API'])
         booking = self.env['room.booking'].browse(data['id'])
         self.assertEqual(booking.user_id, self.user)
 
@@ -122,3 +126,13 @@ class TestRoomBookingApiBookings(ApiHttpCase):
         self.assertEqual(self.api_get('/api/v1/bookings', state='ngawur').status_code, 400)
         meta = self.api_get('/api/v1/meta').json()['data']
         self.assertIn('student_activity', {p['value'] for p in meta['purpose_types']})
+
+    def test_room_without_manager_cannot_be_submitted(self):
+        free = self.env['room.room'].create({
+            'name': 'Ruang Tanpa PIC API', 'code': 'BK-FREE', 'capacity': 10,
+            'opening_hour': 0.0, 'closing_hour': 24.0})
+        self.api_login(self.user)
+        res = self.api_post('/api/v1/bookings', self._payload(room_id=free.id, purpose='Tanpa PIC'))
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(res.json()['error']['code'], 'validation_error')
+        self.assertEqual(self._count('Tanpa PIC'), 0)

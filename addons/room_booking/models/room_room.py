@@ -28,7 +28,7 @@ class RoomRoom(models.Model):
         'res.users', 'room_room_manager_rel', 'room_id', 'user_id', string='Pengelola / Approver',
         domain=lambda self: [('groups_id', 'in', self.env.ref('room_booking.group_room_booking_approver').ids)],
         help="Pengguna yang berwenang memproses booking ruangan ini. "
-             "Jika dikosongkan, semua Approver dapat memprosesnya.")
+             "Ruangan tanpa pengelola belum dapat dibooking (tidak bisa diajukan).")
     facility_tag_ids = fields.Many2many('room.facility.tag', string='Fasilitas')
     description = fields.Text(string='Keterangan')
     opening_hour = fields.Float(string='Jam Buka', default=8.0, required=True)
