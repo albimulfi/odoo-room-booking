@@ -20,7 +20,13 @@ class TestRoomBookingBoard(TransactionCase):
         g_approver = cls.env.ref('room_booking.group_room_booking_approver')
         cls.student = Users.create({
             'name': 'Mahasiswa Board', 'login': 'board_mhs@kampus.test', 'email': 'board_mhs@kampus.test',
+            'room_campus_role': 'student',
             'groups_id': [(6, 0, [g_user.id])]})
+        cls.lecturer = Users.create({
+            'name': 'Dosen Board', 'login': 'board_dosen@kampus.test', 'email': 'board_dosen@kampus.test',
+            'room_campus_role': 'lecturer',
+            'groups_id': [(6, 0, [g_user.id])]})
+        cls.org = cls.env['room.organization'].create({'name': 'HIMA Board'})
         cls.approver = Users.create({
             'name': 'Approver Board', 'login': 'board_app@kampus.test', 'email': 'board_app@kampus.test',
             'groups_id': [(6, 0, [g_approver.id])]})
@@ -30,10 +36,11 @@ class TestRoomBookingBoard(TransactionCase):
             'name': 'Board B', 'code': 'BRD-B', 'capacity': 50, 'opening_hour': 0.0, 'closing_hour': 24.0})
         cls.env['room.room'].search([('id', 'not in', (cls.room_a | cls.room_b).ids)]).write({'active': False})
 
-    def _booking(self, room, day_offset, start, end, state):
+    def _booking(self, room, day_offset, start, end, state, user=None, organization=None):
         base = datetime(2026, 10, 14) + timedelta(days=day_offset)
         booking = self.env['room.booking'].create({
-            'room_id': room.id, 'user_id': self.student.id, 'purpose': 'Tes board', 'attendees': 5,
+            'room_id': room.id, 'user_id': (user or self.student).id, 'purpose': 'Tes board', 'attendees': 5,
+            'organization_id': organization.id if organization else False,
             'start_datetime': base + timedelta(hours=start), 'end_datetime': base + timedelta(hours=end)})
         booking.write({'state': state})
         return booking
@@ -124,3 +131,35 @@ class TestRoomBookingBoard(TransactionCase):
         self.assertEqual([item['start_label'] for item in data['queue']], [
             '15 Okt 2026, 02:00', '15 Okt 2026, 04:00', '15 Okt 2026, 06:00',
             '15 Okt 2026, 08:00', '15 Okt 2026, 10:00'])
+
+    def test_usage_by_requester_role(self):
+        self._prepare_data()
+        self._booking(self.room_b, 0, 16, 18, 'approved', user=self.lecturer)  # dosen, 2 jam
+        self.env.flush_all()
+        rows = {row['key']: row for row in self._data()['requesters']}
+        self.assertEqual((rows['student']['bookings'], rows['student']['hours']), (3, 3.5))
+        self.assertEqual((rows['lecturer']['bookings'], rows['lecturer']['hours']), (1, 2.0))
+        self.assertEqual((rows['staff']['bookings'], rows['staff']['hours']), (0, 0.0))
+        self.assertNotIn('other', rows)
+
+    def test_requester_without_role_goes_to_other(self):
+        self.student.room_campus_role = False
+        self._prepare_data()
+        rows = {row['key']: row for row in self._data()['requesters']}
+        self.assertEqual(rows['other']['bookings'], 3)
+        self.assertEqual(rows['student']['bookings'], 0)
+
+    def test_organizations_ranking(self):
+        self._prepare_data()
+        self._booking(self.room_b, 0, 16, 18, 'approved', organization=self.org)
+        self.env.flush_all()
+        orgs = self._data()['organizations']
+        self.assertEqual(len(orgs), 1)  # booking tanpa organisasi tidak ikut
+        self.assertEqual((orgs[0]['name'], orgs[0]['bookings'], orgs[0]['hours']), ('HIMA Board', 1, 2.0))
+
+    def test_period_dates_for_monthly_report_shortcut(self):
+        period = self._data('month')['period']
+        self.assertEqual((period['date_from'], period['date_to']), ('2026-10-01', '2026-10-14'))
+        period = self._data('last_month')['period']
+        self.assertEqual((period['date_from'], period['date_to']), ('2026-09-01', '2026-09-30'))
+

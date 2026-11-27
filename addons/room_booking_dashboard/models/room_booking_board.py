@@ -1,4 +1,4 @@
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 
 import pytz
 from dateutil.relativedelta import relativedelta
@@ -6,13 +6,14 @@ from dateutil.relativedelta import relativedelta
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
-from odoo.addons.room_booking_report.models.room_booking_report import REPORT_STATES
+from odoo.addons.room_booking_report.models.room_booking_report import CAMPUS_ROLES, REPORT_STATES
 from odoo.addons.room_booking_report.wizard.room_booking_monthly_wizard import MONTH_NAMES
 
 PERIODS = ('month', 'last_month')
 USED_STATES = ('approved', 'done')
 TOP_ROOMS = 5
 QUEUE_SIZE = 5
+TOP_ORGANIZATIONS = 5
 
 
 class RoomBookingBoard(models.AbstractModel):
@@ -53,6 +54,10 @@ class RoomBookingBoard(models.AbstractModel):
         """Semua angka dashboard dalam satu panggilan."""
         self._check_allowed()
         first, start, end = self._period_bounds(period)
+        today = fields.Datetime.context_timestamp(self, fields.Datetime.now()).date()
+        last_day = first + relativedelta(months=1) - timedelta(days=1)
+        if period == 'month':
+            last_day = min(last_day, today)  # laporan bulan berjalan hanya sampai hari ini
         Report = self.env['room.booking.report']
         in_period = [('start_datetime', '>=', start), ('start_datetime', '<', end)]
 
@@ -73,6 +78,27 @@ class RoomBookingBoard(models.AbstractModel):
             used, ['room_id'], ['nbr:sum', 'hours:sum'], order='hours:sum desc', limit=TOP_ROOMS)]
         usages = [value for value in Report.search(used).mapped('capacity_usage') if value]
 
+        # Pemakaian per jenis pemohon: tiga jenis tetap tampil walau nol; "Lainnya" hanya bila ada
+        by_role = {role or False: (int(nbr), hours) for role, nbr, hours in Report._read_group(
+            used, ['requester_role'], ['nbr:sum', 'hours:sum'])}
+        role_rows = list(CAMPUS_ROLES)
+        if False in by_role:
+            role_rows.append((False, _("Lainnya")))
+        requesters = []
+        for key, label in role_rows:
+            count, hours = by_role.get(key, (0, 0.0))
+            requesters.append({
+                'key': key or 'other', 'label': label, 'bookings': count, 'hours': round(hours, 1)})
+
+        organizations = [{
+            'id': org.id,
+            'name': org.name,
+            'bookings': int(nbr),
+            'hours': round(hours, 1),
+        } for org, nbr, hours in Report._read_group(
+            used + [('organization_id', '!=', False)], ['organization_id'], ['nbr:sum', 'hours:sum'],
+            order='hours:sum desc', limit=TOP_ORGANIZATIONS)]
+
         pending = self.env['room.booking'].search(
             dash._domain_pending(), order='start_datetime asc, id', limit=QUEUE_SIZE)
 
@@ -80,6 +106,8 @@ class RoomBookingBoard(models.AbstractModel):
             'period': {
                 'key': period,
                 'label': '%s %d' % (MONTH_NAMES[first.month - 1], first.year),
+                'date_from': first.isoformat(),
+                'date_to': last_day.isoformat(),
             },
             'now': {
                 'today': dash.today_count,
@@ -96,6 +124,8 @@ class RoomBookingBoard(models.AbstractModel):
             },
             'states': [{'state': key, 'label': label, 'count': counts.get(key, 0)} for key, label in REPORT_STATES],
             'rooms': rooms,
+            'requesters': requesters,
+            'organizations': organizations,
             'queue': [{
                 'id': booking.id,
                 'reference': booking.name,
