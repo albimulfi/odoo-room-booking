@@ -77,7 +77,7 @@
   // supaya pembaca layar dan pengguna keyboard tahu halamannya sudah berganti.
   function focusHeading() {
     const heading = viewEl.querySelector('h1');
-    document.title = (heading ? heading.textContent + ' · ' : '') + 'Reservasi Ruangan Kampus';
+    document.title = (heading ? heading.textContent + ' · ' : '') + 'RuangIn';
     if (heading) {
       heading.setAttribute('tabindex', '-1');
       heading.focus({ preventScroll: true });

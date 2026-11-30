@@ -6,7 +6,7 @@
   function renderLogin() {
     RB.setView(
       '<section class="card auth">' +
-      '<h1>Reservasi Ruangan Kampus</h1>' +
+      '<h1>RuangIn</h1>' +
       '<p class="muted">Masuk dengan akun kampus Anda.</p>' +
       '<form id="login-form" novalidate>' +
       '<label>Email / login<input name="login" autocomplete="username" required></label>' +

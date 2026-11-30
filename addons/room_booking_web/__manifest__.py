@@ -1,5 +1,5 @@
 {
-    'name': 'Reservasi Ruangan - Web Mahasiswa',
+    'name': 'RuangIn - Web Mahasiswa',
     'version': '17.0.1.0.0',
     'category': 'Services',
     'summary': 'Halaman web untuk mahasiswa memesan ruangan di /booking',

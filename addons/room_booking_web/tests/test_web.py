@@ -8,7 +8,7 @@ class TestRoomBookingWebShell(HttpCase):
         res = self.url_open('/booking')
         self.assertEqual(res.status_code, 200)
         self.assertIn('text/html', res.headers['Content-Type'])
-        self.assertIn('Reservasi Ruangan', res.text)
+        assertIn('RuangIn', res.text)
         self.assertNotIn('{{VERSION}}', res.text)
 
     def test_every_asset_in_the_shell_is_reachable(self):
