@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="login_layout" inherit_id="web.login_layout">
+        <xpath expr="//t[@t-set='body_classname']" position="after">
+            <t t-set="title" t-value="'RuangIn'"/>
+        </xpath>
+    </template>
+</odoo>

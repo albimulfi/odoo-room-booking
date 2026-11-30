@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 1080" font-family="'Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif">
+  <!-- Penggaris jam di sisi kiri: satu garis kecil tiap 15 menit, lebih panjang tiap jam -->
+  <g stroke="#ffffff" stroke-opacity=".38" stroke-width="1.5">
+    <path d="M104 140h14M104 158h8M104 176h8M104 194h8"/>
+    <path d="M104 212h14M104 230h8M104 248h8M104 266h8"/>
+    <path d="M104 284h14M104 302h8M104 320h8M104 338h8"/>
+    <path d="M104 356h14M104 374h8M104 392h8M104 410h8"/>
+    <path d="M104 428h14M104 446h8M104 464h8M104 482h8"/>
+    <path d="M104 500h14M104 518h8M104 536h8M104 554h8"/>
+    <path d="M104 572h14M104 590h8M104 608h8M104 626h8"/>
+    <path d="M104 644h14M104 662h8M104 680h8M104 698h8"/>
+    <path d="M104 716h14M104 734h8M104 752h8M104 770h8"/>
+    <path d="M104 788h14"/>
+  </g>
+  <g fill="#ffffff" fill-opacity=".62" font-size="15" text-anchor="end" style="font-variant-numeric:tabular-nums">
+    <text x="92" y="145">08</text><text x="92" y="217">09</text><text x="92" y="289">10</text>
+    <text x="92" y="361">11</text><text x="92" y="433">12</text><text x="92" y="505">13</text>
+    <text x="92" y="577">14</text><text x="92" y="649">15</text><text x="92" y="721">16</text>
+    <text x="92" y="793">17</text>
+  </g>
+
+  <!-- Garis pemisah hari -->
+  <g stroke="#ffffff" stroke-opacity=".10" stroke-width="1">
+    <path d="M150 120V808M300 120V808M450 120V808M600 120V808M750 120V808M900 120V808"/>
+  </g>
+  <g fill="#ffffff" fill-opacity=".6" font-size="15" text-anchor="middle">
+    <text x="225" y="108">Senin</text><text x="375" y="108">Selasa</text><text x="525" y="108">Rabu</text>
+    <text x="675" y="108">Kamis</text><text x="825" y="108">Jumat</text>
+  </g>
+
+  <!-- Blok booking: hanya satu yang berwarna kuning, supaya mata langsung tertuju ke sana -->
+  <g font-size="15" fill="#ffffff">
+    <rect x="160" y="140" width="130" height="144" rx="8" fill="#8fc2b8" fill-opacity=".26"/>
+    <text x="172" y="166" fill-opacity=".9">Ruang Kelas A1</text>
+    <rect x="160" y="428" width="130" height="144" rx="8" fill="#bfe3da" fill-opacity=".13"/>
+    <text x="172" y="454" fill-opacity=".85">Lab Komputer 1</text>
+
+    <rect x="310" y="284" width="130" height="144" rx="8" fill="#bfe3da" fill-opacity=".16"/>
+    <text x="322" y="310" fill-opacity=".9">Ruang Seminar</text>
+    <rect x="310" y="572" width="130" height="144" rx="8" fill="#8fc2b8" fill-opacity=".22"/>
+    <text x="322" y="598" fill-opacity=".85">Ruang Rapat</text>
+
+    <rect x="460" y="140" width="130" height="216" rx="8" fill="#bfe3da" fill-opacity=".20"/>
+    <text x="472" y="166" fill-opacity=".9">Ujian Praktik</text>
+    <rect x="460" y="500" width="130" height="108" rx="8" fill="#8fc2b8" fill-opacity=".24"/>
+    <text x="472" y="526" fill-opacity=".85">Lab Komputer 2</text>
+
+    <rect x="610" y="212" width="130" height="72" rx="8" fill="#e8a33d"/>
+    <text x="622" y="238" fill="#2b1d05" font-weight="600">Aula Utama</text>
+    <text x="622" y="260" fill="#2b1d05" fill-opacity=".8" font-size="13">Disetujui</text>
+    <rect x="610" y="356" width="130" height="144" rx="8" fill="#bfe3da" fill-opacity=".12"/>
+    <text x="622" y="382" fill-opacity=".85">Ruang Kelas A2</text>
+
+    <rect x="760" y="284" width="130" height="144" rx="8" fill="#8fc2b8" fill-opacity=".26"/>
+    <text x="772" y="310" fill-opacity=".9">Ruang Diskusi</text>
+    <rect x="760" y="500" width="130" height="144" rx="8" fill="#bfe3da" fill-opacity=".18"/>
+    <text x="772" y="526" fill-opacity=".9">Ruang Seminar</text>
+  </g>
+
+  <!-- Garis "sekarang" -->
+  <path d="M150 392H900" stroke="#e8a33d" stroke-width="2" stroke-opacity=".9"/>
+  <circle cx="150" cy="392" r="6" fill="#e8a33d"/>
+
+  <!-- Judul -->
+  <text x="104" y="936" fill="#ffffff" font-size="76" font-weight="700" letter-spacing="-1.5">Ruang<tspan fill="#e8a33d">In</tspan></text>
+  <text x="104" y="984" fill="#ffffff" font-size="26" font-weight="400">Reservasi ruangan dan fasilitas kampus</text>
+  <text x="104" y="1026" fill="#cfe3de" font-size="21">Nama Kampus</text>
+</svg>

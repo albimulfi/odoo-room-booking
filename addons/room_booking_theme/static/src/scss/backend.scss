@@ -1,0 +1,66 @@
+:root {
+    --rb-chrome: #{$rb-chrome};
+    --rb-brand: #{$rb-brand};
+    --rb-amber: #{$rb-amber};
+    --rb-mist: #{$rb-mist};
+    --rb-line: #{$rb-line};
+}
+
+.o_web_client {
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    font-variant-numeric: tabular-nums; // angka jam dan kapasitas sejajar rapi
+}
+
+// Navbar: navy dengan penggaris jam di tepi bawah
+// (garis kecil tiap 12px, garis kuning tiap 60px)
+.o_main_navbar {
+    position: relative;
+    background: $rb-chrome !important;
+
+    &::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 6px;
+        pointer-events: none;
+        background:
+            repeating-linear-gradient(90deg, rgba(255, 255, 255, .35) 0 1px, transparent 1px 12px) bottom / 100% 4px no-repeat,
+            repeating-linear-gradient(90deg, $rb-amber 0 1px, transparent 1px 60px) bottom / 100% 6px no-repeat;
+    }
+}
+
+// Latar halaman, lembar form, panel kontrol
+.o_action_manager,
+.o_form_view .o_form_sheet_bg {
+    background: $rb-mist;
+}
+
+.o_form_view .o_form_sheet {
+    background: $rb-paper;
+    border: 1px solid $rb-line;
+    border-radius: 6px;
+    box-shadow: none;
+}
+
+.o_control_panel {
+    background: $rb-paper;
+    border-bottom: 1px solid $rb-line;
+}
+
+// Daftar dan kanban
+.o_list_view .o_list_table tbody > tr.o_data_row:hover {
+    background: $rb-hover;
+}
+
+.o_kanban_view .o_kanban_record {
+    border-radius: 6px;
+    border-color: $rb-line;
+}
+
+// Fokus keyboard terlihat jelas
+:focus-visible {
+    outline: 2px solid $rb-amber;
+    outline-offset: 1px;
+}

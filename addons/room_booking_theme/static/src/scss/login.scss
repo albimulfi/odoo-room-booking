@@ -1,0 +1,53 @@
+// Halaman masuk: panel kiri bergambar jadwal, kartu masuk di kanan
+body.bg-100:has(.o_database_list) {
+    background: $rb-mist !important;
+
+    &::before {
+        content: "";
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: 56%;
+        background:
+            url("/room_booking_theme/static/src/img/jadwal.svg") center / contain no-repeat,
+            linear-gradient(160deg, #163a36, $rb-chrome)
+    }
+
+    .container:has(> .o_database_list) {
+        position: relative;
+        z-index: 1;
+        width: 44%;
+        max-width: none;
+        margin-left: 56%;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px;
+    }
+
+    .o_database_list {
+        width: 100%;
+        max-width: 380px !important;
+        background: #fff !important;
+        border: 1px solid $rb-line !important;
+        border-radius: 8px !important;
+        box-shadow: 0 10px 30px rgba(22, 58, 90, .10) !important;
+    }
+
+    .btn-primary {
+        background-color: $rb-brand;
+        border-color: $rb-brand;
+    }
+}
+
+// Layar sempit: panel gambar disembunyikan
+@media (max-width: 991.98px) {
+    body.bg-100:has(.o_database_list) {
+        &::before { display: none; }
+
+        .container:has(> .o_database_list) {
+            width: 100%;
+            margin-left: 0;
+        }
+    }
+}

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="room_booking_theme.Sidebar">
+        <nav class="rb_sidebar d-none d-lg-flex"
+             t-att-class="{ 'rb_sidebar--collapsed': state.collapsed }"
+             aria-label="Menu utama">
+            <div class="rb_sidebar_head">
+                <span class="rb_sidebar_mark"/>
+                <span class="rb_sidebar_title">Ruang<b>In</b></span>
+            </div>
+            <div class="rb_sidebar_list">
+                <a t-foreach="apps" t-as="app" t-key="app.id"
+                   class="rb_side_item"
+                   t-att-class="{ 'rb_side_item--active': app.id === currentAppId }"
+                   t-att-href="href(app)"
+                   t-att-title="app.name"
+                   t-on-click="(ev) => this.onItemClick(ev, app)">
+                    <span class="rb_side_icon">
+                        <img t-if="iconSrc(app)" t-att-src="iconSrc(app)" alt=""/>
+                        <span t-else="" t-esc="app.name.charAt(0)"/>
+                    </span>
+                    <span class="rb_side_name" t-esc="app.name"/>
+                </a>
+            </div>
+            <button type="button" class="rb_sidebar_toggle" t-on-click="toggle"
+                    t-att-title="state.collapsed ? 'Perlebar menu' : 'Ciutkan menu'">
+                <i class="fa" t-att-class="state.collapsed ? 'fa-angle-double-right' : 'fa-angle-double-left'"/>
+            </button>
+        </nav>
+    </t>
+
+    <!-- Sisipkan sidebar tepat sebelum navbar (ikut hilang pada mode layar penuh) -->
+    <t t-inherit="web.WebClient" t-inherit-mode="extension">
+        <xpath expr="//NavBar" position="before">
+            <RbSidebar/>
+        </xpath>
+    </t>
+
+</templates>
