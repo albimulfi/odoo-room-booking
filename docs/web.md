@@ -11,9 +11,7 @@ dan hanya memakai API `/api/v1` (lihat `api.md`), sehingga aturan bisnis sama de
 | `#/` | Beranda: kegiatan 7 hari ke depan, antrean persetujuan | `GET /bookings` |
 | `#/rooms` | Cari ruangan (filter tanggal, jam, peserta, tipe, fasilitas) | `GET /rooms`, `/rooms/available`, `/rooms/<id>/slots` |
 | `#/rooms/<id>/schedule?week=YYYY-MM-DD` | Jadwal mingguan satu ruangan; klik kotak kosong membuka formulir booking | `GET /rooms/<id>`, `GET /rooms/<id>/slots` |
-| `#/new?room=..&date=..&from=..&to=..&n=..` | Formulir booking baru | `GET /rooms/<id>`, `POST /bookings` |
-| `#/bookings` | Booking saya (filter status, paginasi) | `GET /bookings` |
-| `#/bookings/<id>` | Detail, ajukan, batalkan, check-in, kehadiran peserta | `GET /bookings/<id>`, `POST .../submit`, `.../cancel`, `.../check-in`, `GET/POST/DELETE .../attendees` |
+| `#/new?room=..&date=..&from=..&to=..&n=..` atau `#/new?again=<id booking>` | Formulir booking baru; `again` menyalin booking lama (tanggal diusulkan minggu berikutnya) | `GET /bookings/<id>`, `GET /rooms/<id>`, `POST /bookings` || `#/bookings/<id>` | Detail, ajukan, batalkan, check-in, kehadiran peserta | `GET /bookings/<id>`, `POST .../submit`, `.../cancel`, `.../check-in`, `GET/POST/DELETE .../attendees` |
 |`#/checkin/<token>`|
 
 ## Struktur berkas (addons/room_booking_web/static/web/)
