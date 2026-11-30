@@ -6,10 +6,11 @@ from odoo.http import request
 
 from ..models.room_booking import PURPOSE_TYPES
 from ..models.room_room import ROOM_TYPES
+from ..tools import ical
 from .api_base import (
     ApiError, api_endpoint, format_datetime, get_int, get_int_list,
     get_json_body, json_ok, parse_datetime, require_json_content_type)
-from .serializers import attendee_to_dict, booking_to_dict, room_to_dict
+from .serializers import CALENDAR_STATES, attendee_to_dict, booking_to_dict, booking_to_event, room_to_dict
 
 API_VERSION = '1'
 API_PREFIX = '/api/v1'
@@ -259,6 +260,23 @@ class RoomBookingApi(http.Controller):
     @api_endpoint()
     def booking_detail(self, booking_id):
         return json_ok(booking_to_dict(self._get_booking(booking_id)))
+
+    @http.route(API_PREFIX + '/bookings/<int:booking_id>/ics', type='http', auth='public',
+                methods=['GET'], csrf=False)
+    @api_endpoint()
+    def booking_ics(self, booking_id):
+        booking = self._get_booking(booking_id)
+        if booking.state not in CALENDAR_STATES:
+            raise ApiError(
+                'calendar_unavailable',
+                'Berkas kalender hanya tersedia untuk booking yang diajukan atau disetujui.', 409)
+        content = ical.build_calendar([booking_to_event(booking)])
+        filename = booking.name.replace('/', '-')
+        return request.make_response(content, headers=[
+            ('Content-Type', 'text/calendar; charset=utf-8'),
+            ('Content-Disposition', 'attachment; filename="%s.ics"' % filename),
+            ('Cache-Control', 'no-store'),
+        ])
 
     @http.route(API_PREFIX + '/bookings/<int:booking_id>/submit', type='http', auth='public',
                 methods=['POST'], csrf=False)

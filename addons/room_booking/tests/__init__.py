@@ -8,4 +8,6 @@ from . import test_approval
 from . import test_qr_checkin
 from . import test_api_checkin
 from . import test_menu
+from . import test_ical
+from . import test_api_calendar
 

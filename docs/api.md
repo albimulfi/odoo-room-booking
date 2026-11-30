@@ -81,6 +81,7 @@ dan `facilities` untuk mengisi formulir.
 | POST | `/bookings` | Buat booking. Body: `room_id`, `start`, `end`, `purpose`, opsional `purpose_type`, `attendees`, `organization_id`, `notes`, `submit` (bawaan `true`). Respons `201`. |
 | GET | `/bookings` | Booking saya. Filter: `state`, `date_from`, `date_to`, `limit`, `offset` |
 | GET | `/bookings/<id>` | Detail |
+| GET | `/bookings/<id>/ics` | Unduh berkas kalender `.ics` (Diajukan: tentatif, Disetujui: pasti; pengingat 30 menit). Status lain: `409 calendar_unavailable` |
 | POST | `/bookings/<id>/submit` | Ajukan draf |
 | POST | `/bookings/<id>/cancel` | Batalkan (Draft, Diajukan, Disetujui) |
 | POST | `/bookings/<id>/check-in` | Pemohon konfirmasi acara dimulai (booking Disetujui, mulai 15 menit sebelum acara sampai selesai) |
@@ -94,7 +95,7 @@ POST /api/v1/bookings
 ```
 
 Status booking: `draft`, `submitted`, `approved`, `rejected`, `done`, `no_show`, `cancelled`.
-Bidang bantu di respons: `can_submit`, `can_cancel`, `can_check_in`, `can_record_attendance`.
+Bidang bantu di respons: `can_submit, can_cancel, can_check_in, can_record_attendance, can_add_to_calendar`.
 
 ## Kehadiran peserta
 

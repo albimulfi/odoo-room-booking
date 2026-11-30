@@ -3,6 +3,9 @@ from ..models.room_room import ROOM_TYPES
 from .api_base import format_datetime, format_hour
 from ..models.room_booking_attendee import ATTENDANCE_STATES
 
+CALENDAR_STATES = ('submitted', 'approved')
+CALENDAR_STATUS = {'approved': 'CONFIRMED', 'submitted': 'TENTATIVE'}
+
 TYPE_LABELS = dict(ROOM_TYPES)
 
 
@@ -63,6 +66,7 @@ def booking_to_dict(booking):
         'can_record_attendance': booking.state in ATTENDANCE_STATES,
         'can_submit': booking.state == 'draft',
         'can_cancel': booking.state in ('draft', 'submitted', 'approved'),
+        'can_add_to_calendar': booking.state in CALENDAR_STATES,
     }
 
 
@@ -73,4 +77,34 @@ def attendee_to_dict(attendee):
         'identifier': attendee.identifier or None,
         'checked_in_at': format_datetime(attendee.checkin_datetime),
         'source': attendee.source,
+    }
+
+
+
+def booking_to_event(booking):
+    """Data satu acara kalender (lihat tools/ical.py) dari sebuah booking."""
+    room = booking.room_id
+    location = '%s (%s)' % (room.name, room.code)
+    if room.location:
+        location += ', %s' % room.location
+    state_label = dict(booking._fields['state'].selection).get(booking.state)
+    lines = [
+        'Booking %s' % booking.name,
+        'Status: %s' % state_label,
+        'Peserta terdaftar: %s' % booking.attendees,
+    ]
+    if booking.organization_id:
+        lines.append('Organisasi: %s' % booking.organization_id.name)
+    if booking.notes:
+        lines.append('Catatan: %s' % booking.notes)
+    return {
+        'uid': '%s@ruangin' % booking.name.replace('/', '-'),
+        'stamp': booking.write_date or booking.create_date,
+        'start': booking.start_datetime,
+        'end': booking.end_datetime,
+        'summary': booking.purpose,
+        'location': location,
+        'description': '\n'.join(lines),
+        'status': CALENDAR_STATUS[booking.state],
+        'alarm_minutes': 30,
     }
