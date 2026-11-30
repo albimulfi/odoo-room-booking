@@ -8,7 +8,7 @@ class TestRoomBookingWebShell(HttpCase):
         res = self.url_open('/booking')
         self.assertEqual(res.status_code, 200)
         self.assertIn('text/html', res.headers['Content-Type'])
-        assertIn('RuangIn', res.text)
+        self.assertIn('RuangIn', res.text)
         self.assertNotIn('{{VERSION}}', res.text)
 
     def test_every_asset_in_the_shell_is_reachable(self):
@@ -18,3 +18,6 @@ class TestRoomBookingWebShell(HttpCase):
         for path in paths:
             res = self.url_open(path)
             self.assertEqual(res.status_code, 200, path)
+
+    def test_schedule_page_script_is_in_the_shell(self):
+        self.assertIn('view-schedule.js', self.url_open('/booking').text)

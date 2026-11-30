@@ -82,54 +82,9 @@
       ((room.managers || []).length ? '<p class="muted">Penanggung jawab: ' + esc(room.managers.join(', ')) + '</p>' : '') +
       (chips ? '<div class="chips">' + chips + '</div>' : '') +
       '<div class="actions">' +
-      '<button class="btn" type="button" data-action="slots" data-room="' + room.id + '">Lihat jadwal</button>' +
+      '<a class="btn" href="' + esc(RB.buildHash('#/rooms/' + room.id + '/schedule', { week: query.date })) + '">Lihat jadwal</a>' +
       '<a class="btn primary" href="' + esc(bookHash) + '">Booking</a></div>' +
       '<div class="slots" hidden></div></article>';
-  }
-
-  async function toggleSlots(button, query) {
-    const box = button.closest('.room').querySelector('.slots');
-    if (!box.hidden) {
-      box.hidden = true;
-      button.textContent = 'Lihat jadwal';
-      return;
-    }
-    const first = query.date || RB.today();
-    const span = query.date ? 1 : 7;
-    const scope = query.date ? 'tanggal ini' : '7 hari ke depan';
-    box.innerHTML = '<p class="muted">Memuat jadwal…</p>';
-    box.hidden = false;
-    button.textContent = 'Sembunyikan jadwal';
-    try {
-      const data = await RB.api.get('/rooms/' + button.dataset.room + '/slots', {
-        date_from: first, date_to: RB.addDays(first, span),
-      });
-      const title = '<h3>Jadwal terisi · ' +
-        (query.date ? esc(RB.dateLabel(first)) : esc(RB.dateLabel(first)) + ' s/d ' + esc(RB.dateLabel(RB.addDays(first, span - 1)))) +
-        '</h3>';
-
-      const byDay = {};
-      data.items.forEach(function (slot) {
-        const key = RB.isoDate(slot.start);
-        (byDay[key] = byDay[key] || []).push(slot);
-      });
-      const days = Object.keys(byDay).sort();
-      if (!days.length) {
-        box.innerHTML = title + '<p class="muted">Belum ada booking pada ' + scope + '.</p>';
-        return;
-      }
-      box.innerHTML = title + days.map(function (day) {
-        return '<p class="slot-day">' + esc(RB.dateLabel(day)) + '</p><ul>' +
-          byDay[day].map(function (slot) {
-            const endLabel = RB.isoDate(slot.end) === RB.isoDate(slot.start)
-              ? RB.isoTime(slot.end) : RB.isoDate(slot.end) + ' ' + RB.isoTime(slot.end);
-            return '<li>' + esc(RB.isoTime(slot.start)) + '–' + esc(endLabel) + ' · ' + esc(slot.status_label) + '</li>';
-          }).join('') + '</ul>';
-      }).join('');
-    } catch (error) {
-      if (error.status === 401) { throw error; }
-      box.innerHTML = '<p class="error">' + esc(error.message) + '</p>';
-    }
   }
 
   async function loadResults(query, box) {
@@ -185,14 +140,7 @@
     const meta = await RB.getMeta();
     RB.setView(formHtml(meta, query) + '<div id="results"></div>');
     bindForm(document.getElementById('room-form'));
-    const box = document.getElementById('results');
-    box.addEventListener('click', function (event) {
-      const button = event.target.closest('[data-action="slots"]');
-      if (button) {
-        toggleSlots(button, query).catch(RB.handleError);
-      }
-    });
-    await loadResults(query, box);
+    await loadResults(query, document.getElementById('results'));
   }
 
   RB.addRoute(/^#\/rooms(?:\?(.*))?$/, renderRooms);

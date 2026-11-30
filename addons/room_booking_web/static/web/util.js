@@ -19,6 +19,13 @@
     return toDateString(new Date(parts[0], parts[1] - 1, parts[2] + days));
   };
 
+    // Senin dari minggu yang memuat tanggal itu: '2026-11-26' (Kamis) -> '2026-11-23'
+  RB.weekStart = function (dateString) {
+    const parts = dateString.split('-').map(Number);
+    const date = new Date(parts[0], parts[1] - 1, parts[2]);
+    return RB.addDays(dateString, -((date.getDay() + 6) % 7));
+  };
+
   // 'YYYY-MM-DD' -> 'Kamis, 26 Nov 2026'
   RB.dateLabel = function (dateString) {
     const parts = dateString.split('-').map(Number);

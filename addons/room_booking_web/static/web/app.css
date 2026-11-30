@@ -139,3 +139,40 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .qr { display: flex; justify-content: center; padding: 12px 0; }
 .qr img { max-width: 100%; height: auto; background: #fff; padding: 8px; border: 1px solid #d0d7de; border-radius: 8px; }
 .url-field { width: 100%; }
+/* Jadwal mingguan */
+.wk-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
+.wk-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.wk-range { font-weight: 600; margin-left: 4px; }
+.wk-scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.wk { display: grid; grid-template-columns: 52px repeat(7, minmax(88px, 1fr)); min-width: 720px; }
+.wk-dayhead {
+  padding: 8px 4px; text-align: center; font-size: 13px; color: var(--muted);
+  background: var(--bg); border-bottom: 1px solid var(--line); border-left: 1px solid var(--line);
+}
+.wk-dayhead:first-child { border-left: 0; }
+.wk-dayhead strong { display: block; font-size: 16px; color: var(--text); }
+.wk-dayhead--today { background: var(--chrome); color: rgba(255, 255, 255, .8); }
+.wk-dayhead--today strong { color: #fff; }
+.wk-times { position: relative; }
+.wk-time { position: absolute; right: 6px; font-size: 12px; color: var(--muted); transform: translateY(-50%); }
+.wk-time:first-child { transform: none; }
+.wk-col {
+  position: relative; cursor: pointer; border-left: 1px solid var(--line);
+  background-image: repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px 48px);
+}
+.wk-col:hover:not(.wk-col--past) { background-color: #f3f8f6; }
+.wk-col--past { cursor: default; background-color: var(--bg); }
+.wk-block {
+  position: absolute; left: 3px; right: 3px; overflow: hidden; cursor: default;
+  padding: 3px 6px; border-radius: 6px; font-size: 12px; line-height: 1.3;
+  color: #fff; background: var(--primary);
+}
+.wk-block--submitted {
+  color: #5a3d00; border: 1px solid var(--accent);
+  background: repeating-linear-gradient(45deg, #f6d9a3 0 6px, #fbe8c4 6px 12px);
+}
+.wk-now { position: absolute; left: 0; right: 0; height: 2px; background: var(--accent); pointer-events: none; }
+.wk-now::before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.wk-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; font-size: 14px; color: var(--muted); }
+.wk-swatch { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; background: var(--primary); }
+.wk-swatch--submitted { border: 1px solid var(--accent); background: #f6d9a3; }
