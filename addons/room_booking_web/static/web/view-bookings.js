@@ -129,6 +129,9 @@ const ACTIONS = {
     if (booking.state !== 'draft') {
       buttons.push('<a class="btn" href="' + esc(RB.buildHash('#/new', { again: booking.id })) + '">Booking ulang</a>');
     }
+    if (booking.can_add_to_calendar) {
+      buttons.push('<a class="btn" href="/api/v1/bookings/' + booking.id + '/ics" download>Tambah ke kalender</a>');
+    }
 
     return '<p><a href="#/bookings">‹ Booking Saya</a></p>' +
       '<section class="card"><div class="room-head"><div><h1>' + esc(booking.purpose) + '</h1>' +
