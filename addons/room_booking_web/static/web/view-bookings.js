@@ -126,6 +126,9 @@ const ACTIONS = {
     if (booking.can_cancel) {
       buttons.push('<button class="btn" type="button" data-act="cancel">Batalkan</button>');
     }
+    if (booking.state !== 'draft') {
+      buttons.push('<a class="btn" href="' + esc(RB.buildHash('#/new', { again: booking.id })) + '">Booking ulang</a>');
+    }
 
     return '<p><a href="#/bookings">‹ Booking Saya</a></p>' +
       '<section class="card"><div class="room-head"><div><h1>' + esc(booking.purpose) + '</h1>' +
