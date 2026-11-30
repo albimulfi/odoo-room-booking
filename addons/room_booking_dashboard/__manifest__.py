@@ -1,5 +1,5 @@
 {
-    'name': 'Reservasi Ruangan - Dashboard',
+    'name': 'RuangIn - Dashboard',
     'version': '17.0.1.0.0',
     'category': 'Services',
     'summary': 'Dashboard ringkasan reservasi ruangan untuk approver dan admin fasilitas',

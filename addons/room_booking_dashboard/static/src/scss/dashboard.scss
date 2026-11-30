@@ -1,5 +1,5 @@
 .rb_dashboard {
-    background: #f4f6f9;
+    background: #eef2f0;
 
     .rb_scroll {
         flex: 1 1 auto;
@@ -18,7 +18,7 @@
     }
     .rb_head h1 { font-size: 1.5rem; margin: 0; }
     .rb_actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .rb_section { font-size: 1rem; font-weight: 600; margin: 20px 0 8px; color: #1d2733; }
+    .rb_section { font-size: 1rem; font-weight: 600; margin: 20px 0 8px; color: #172725; }
     .rb_muted { color: #5d6b7a; }
     .rb_error { color: #b3261e; }
 
@@ -30,32 +30,49 @@
 
     .rb_card {
         background: #fff;
-        border: 1px solid #dde3ea;
+        border: 1px solid #d8e2df;
         border-radius: 10px;
         padding: 14px 16px;
         text-align: left;
         width: 100%;
     }
     .rb_click { cursor: pointer; }
-    .rb_click:hover { border-color: #1f4e79; }
+    .rb_click:hover { border-color: #25756a; }
 
     .rb_label { color: #5d6b7a; font-size: 0.85rem; }
-    .rb_value { font-size: 1.8rem; font-weight: 600; line-height: 1.2; color: #1d2733; }
+    .rb_value { font-size: 1.8rem; font-weight: 600; line-height: 1.2; color: #172725; }
     .rb_hint { color: #8a96a3; font-size: 0.8rem; margin-top: 2px; }
 
+        // Baris 1: tiga panel sama lebar. Baris 2: dua panel, masing-masing separuh.
     .rb_panels {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        grid-template-columns: repeat(6, minmax(0, 1fr));
         gap: 12px;
         margin-top: 20px;
+
+        > .rb_panel { grid-column: span 2; }
+        > .rb_panel:nth-child(n + 4) { grid-column: span 3; }
+
+        // Layar menengah: dua kolom, panel terakhir selebar penuh.
+        @media (max-width: 1199.98px) {
+            > .rb_panel,
+            > .rb_panel:nth-child(n + 4) { grid-column: span 3; }
+            > .rb_panel:last-child:nth-child(odd) { grid-column: 1 / -1; }
+        }
+
+        // Layar sempit: satu kolom.
+        @media (max-width: 699.98px) {
+            > .rb_panel,
+            > .rb_panel:nth-child(n + 4) { grid-column: 1 / -1; }
+        }
     }
     .rb_panel {
         background: #fff;
-        border: 1px solid #dde3ea;
+        border: 1px solid #d8e2df;
         border-radius: 10px;
         padding: 14px 16px;
     }
-    .rb_panel_title { font-size: 1rem; font-weight: 600; margin: 0 0 12px; color: #1d2733; }
+    .rb_panel_title { font-size: 1rem; font-weight: 600; margin: 0 0 12px; color: #172725; }
 
     .rb_row {
         display: grid;
@@ -67,10 +84,10 @@
     }
     .rb_row_name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .rb_row_value { text-align: right; color: #5d6b7a; }
-    .rb_track { height: 10px; background: #eef2f7; border-radius: 5px; overflow: hidden; }
-    .rb_fill { height: 100%; background: #1f4e79; border-radius: 5px; }
+    .rb_track { height: 10px; background: #e8eeec; border-radius: 5px; overflow: hidden; }
+    .rb_fill { height: 100%; background: #25756a; border-radius: 5px; }
     .rb_s_done { background: #1b7f4b; }
-    .rb_s_approved { background: #1f4e79; }
+    .rb_s_approved { background: #25756a; }
     .rb_s_submitted { background: #e8a33d; }
     .rb_s_rejected, .rb_s_no_show { background: #b3261e; }
     .rb_s_cancelled { background: #8a96a3; }
@@ -81,12 +98,12 @@
         text-align: left;
         background: transparent;
         border: 0;
-        border-top: 1px solid #eef2f7;
+        border-top: 1px solid #e8eeec;
         padding: 8px 4px;
         cursor: pointer;
     }
     .rb_queue_item:first-child { border-top: 0; }
-    .rb_queue_item:hover { background: #f4f6f9; }
+    .rb_queue_item:hover { background: #eef2f0; }
     .rb_q_title { display: block; font-weight: 500; }
     .rb_scroll.rb_dim { opacity: 0.6; }
 }

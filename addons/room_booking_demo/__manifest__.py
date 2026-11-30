@@ -1,5 +1,5 @@
 {
-    'name': 'Reservasi Ruangan - Data Demo',
+    'name': 'RuangIn - Data Demo',
     'version': '17.0.1.0.0',
     'category': 'Services',
     'summary': 'Data contoh (ruangan, akun, riwayat booking) untuk demo dan presentasi',

@@ -1,5 +1,5 @@
 {
-    'name': 'Reservasi Ruangan - Laporan',
+    'name': 'RuangIn - Laporan',
     'version': '17.0.1.0.0',
     'category': 'Services',
     'summary': 'Analisis pemakaian ruangan dan laporan bulanan (PDF)',
