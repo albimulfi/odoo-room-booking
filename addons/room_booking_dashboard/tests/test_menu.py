@@ -22,3 +22,8 @@ class TestRoomBookingDashboardMenu(TransactionCase):
         for path in paths:
             with file_open(path, 'rb') as handle:
                 self.assertTrue(handle.read(), path)
+
+    def test_menu_is_an_app_with_icon(self):
+        menu = self.env.ref('room_booking_dashboard.menu_room_booking_board')
+        self.assertFalse(menu.parent_id)
+        self.assertTrue(menu.web_icon_data)

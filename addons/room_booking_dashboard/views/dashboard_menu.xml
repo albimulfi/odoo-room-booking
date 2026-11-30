@@ -6,8 +6,8 @@
     </record>
 
     <menuitem id="menu_room_booking_board" name="Dashboard"
-              parent="room_booking.menu_room_booking_root"
               action="room_booking_dashboard_client_action"
-              sequence="1"
+              sequence="41"
+              web_icon="room_booking_dashboard,static/description/icon.svg"
               groups="room_booking.group_room_booking_approver"/>
 </odoo>

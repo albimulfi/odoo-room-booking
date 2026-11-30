@@ -1,38 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <menuitem id="menu_room_booking_root" name="Reservasi Ruangan" sequence="45"
-              web_icon="room_booking,static/description/icon.png"
+    <!-- Tiap menu tingkat atas = satu "aplikasi": tampil di sidebar dan kisi ikon.
+         Dashboard ada di modul room_booking_dashboard (urutan 41). -->
+
+    <menuitem id="menu_room_booking_search_available" name="Cari Ruangan Kosong"
+              action="room_availability_wizard_action" sequence="42"
+              web_icon="room_booking,static/description/icons/cari.svg"
               groups="room_booking.group_room_booking_user"/>
 
-    <menuitem id="menu_room_booking_search_available" name="Cari Ruangan Kosong" parent="menu_room_booking_root"
-              action="room_availability_wizard_action" sequence="5"/>
+    <menuitem id="menu_room_booking_booking" name="Booking"
+              action="room_booking_action" sequence="43"
+              web_icon="room_booking,static/description/icons/booking.svg"
+              groups="room_booking.group_room_booking_user"/>
 
-    <menuitem id="menu_room_booking_booking" name="Booking" parent="menu_room_booking_root"
-              action="room_booking_action" sequence="10"/>
+    <menuitem id="menu_room_booking_availability" name="Ketersediaan Ruangan"
+              action="room_booking_slot_action" sequence="44"
+              web_icon="room_booking,static/description/icons/ketersediaan.svg"
+              groups="room_booking.group_room_booking_user"/>
 
-    <menuitem id="menu_room_booking_availability" name="Ketersediaan Ruangan" parent="menu_room_booking_root"
-              action="room_booking_slot_action" sequence="15"/>
-
-    <menuitem id="menu_room_booking_pending" name="Perlu Persetujuan" parent="menu_room_booking_root"
-              action="room_booking_pending_action" sequence="20"
+    <menuitem id="menu_room_booking_pending" name="Perlu Persetujuan"
+              action="room_booking_pending_action" sequence="45"
+              web_icon="room_booking,static/description/icons/persetujuan.svg"
               groups="room_booking.group_room_booking_approver"/>
 
-    <menuitem id="menu_room_booking_rooms" name="Ruangan &amp; Fasilitas" parent="menu_room_booking_root"
-              action="room_room_action" sequence="30"/>
+    <menuitem id="menu_room_booking_rooms" name="Ruangan &amp; Fasilitas"
+              action="room_room_action" sequence="46"
+              web_icon="room_booking,static/description/icons/ruangan.svg"
+              groups="room_booking.group_room_booking_user"/>
 
-    <menuitem id="menu_room_booking_config" name="Konfigurasi" parent="menu_room_booking_root"
-              sequence="90" groups="room_booking.group_room_booking_manager"/>
+    <menuitem id="menu_room_booking_reports" name="Laporan" sequence="47"
+              web_icon="room_booking,static/description/icons/laporan.svg"
+              groups="room_booking.group_room_booking_approver"/>
+
+    <menuitem id="menu_room_booking_dashboard" name="Kondisi Hari Ini" parent="menu_room_booking_reports"
+              action="room_booking_dashboard_server_action" sequence="5"/>
+
+    <menuitem id="menu_room_booking_config" name="Konfigurasi" sequence="48"
+              web_icon="room_booking,static/description/icons/konfigurasi.svg"
+              groups="room_booking.group_room_booking_manager"/>
 
     <menuitem id="menu_room_booking_organization" name="Organisasi / Unit" parent="menu_room_booking_config"
               action="room_organization_action" sequence="20"/>
 
     <menuitem id="menu_room_booking_facility_tag" name="Tag Fasilitas" parent="menu_room_booking_config"
               action="room_facility_tag_action" sequence="10"/>
-
-    <menuitem id="menu_room_booking_reports" name="Laporan" parent="menu_room_booking_root"
-              sequence="40" groups="room_booking.group_room_booking_approver"/>
-
-    <menuitem id="menu_room_booking_dashboard" name="Kondisi Hari Ini" parent="menu_room_booking_reports"
-              action="room_booking_dashboard_server_action" sequence="5"/>
-
 </odoo>
