@@ -1,9 +1,11 @@
+import logging
 import secrets
 from datetime import timedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import plaintext2html
+_logger = logging.getLogger(__name__)
 
 ACTIVE_STATES = ('submitted', 'approved')
 CHECKIN_EARLY_MINUTES = 15
@@ -76,7 +78,25 @@ class RoomBooking(models.Model):
     _sql_constraints = [
         ('attendees_positive', 'CHECK(attendees > 0)',
          'Jumlah peserta harus lebih dari 0.'),
+        # Jaring pengaman untuk pengajuan serentak. Ditunda sampai commit supaya cek Python
+        # (_check_overlap) tetap lebih dulu dan memberi pesan yang ramah.
+        ('no_active_overlap',
+         "EXCLUDE USING gist (room_id WITH =, tsrange(start_datetime, end_datetime) WITH &&) "
+         "WHERE (state IN ('submitted', 'approved')) DEFERRABLE INITIALLY DEFERRED",
+         'Ruangan sudah dipesan pada waktu tersebut. Silakan pilih waktu lain.'),
     ]
+
+    def _auto_init(self):
+        # Constraint di atas butuh ekstensi btree_gist (operator '=' pada integer di indeks GiST).
+        cr = self.env.cr
+        try:
+            with cr.savepoint(flush=False):
+                cr.execute("CREATE EXTENSION IF NOT EXISTS btree_gist")
+        except Exception:
+            _logger.warning(
+                "Ekstensi btree_gist tidak bisa dipasang; constraint anti-bentrok di database "
+                "tidak aktif. Pasang manual dengan superuser: CREATE EXTENSION btree_gist;")
+        return super()._auto_init()
 
     # ------------------------------------------------------------------
     # Helper

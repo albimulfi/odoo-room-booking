@@ -11,4 +11,5 @@ from . import test_menu
 from . import test_ical
 from . import test_api_calendar
 from . import test_workflow_guard
+from . import test_booking_overlap_db
 
