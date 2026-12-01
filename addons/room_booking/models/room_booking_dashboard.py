@@ -1,8 +1,8 @@
-from datetime import datetime, time, timedelta
-
-import pytz
+from datetime import timedelta
 
 from odoo import _, api, fields, models
+
+from ..tools import campus_time
 
 COUNTED_STATES = ('submitted', 'approved', 'done', 'no_show')
 
@@ -25,14 +25,12 @@ class RoomBookingDashboard(models.TransientModel):
     # ------------------------------------------------------------------
     def _bounds(self):
         """Sekarang, awal hari ini, awal besok, dan awal bulan ini (semua UTC),
-        dihitung menurut zona waktu pengguna."""
+        dihitung menurut zona waktu kampus."""
         now = fields.Datetime.now()
-        local_now = fields.Datetime.context_timestamp(self, now)
-        tz = pytz.timezone(local_now.tzinfo.zone)
-        today = local_now.date()
+        today = campus_time.to_local(self.env, now).date()
 
         def to_utc(day):
-            return tz.localize(datetime.combine(day, time.min)).astimezone(pytz.utc).replace(tzinfo=None)
+            return campus_time.local_midnight_utc(self.env, day)
 
         return now, to_utc(today), to_utc(today + timedelta(days=1)), to_utc(today.replace(day=1))
 
@@ -57,7 +55,7 @@ class RoomBookingDashboard(models.TransientModel):
     # ------------------------------------------------------------------
     # Angka
     # ------------------------------------------------------------------
-    @api.depends_context('uid', 'tz')
+    @api.depends_context('uid')
     def _compute_stats(self):
         Booking = self.env['room.booking']
         open_hours = sum(r.closing_hour - r.opening_hour for r in self.env['room.room'].search([]))

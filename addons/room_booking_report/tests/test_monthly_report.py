@@ -14,6 +14,7 @@ class TestRoomBookingMonthlyReport(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.env = cls.env(context=dict(cls.env.context, tz='UTC', mail_notrack=True))
+        cls.env['ir.config_parameter'].sudo().set_param('room_booking.timezone', 'UTC')  # tes ini dihitung dalam UTC
         Users = cls.env['res.users'].with_context(no_reset_password=True)
         g_user = cls.env.ref('room_booking.group_room_booking_user')
         g_approver = cls.env.ref('room_booking.group_room_booking_approver')
@@ -39,7 +40,7 @@ class TestRoomBookingMonthlyReport(TransactionCase):
     def setUp(self):
         super().setUp()
         # jam tersibuk dihitung dalam UTC agar hasilnya mudah dipastikan
-        self.env['ir.config_parameter'].sudo().set_param('room_booking.report_timezone', 'UTC')
+        self.env['ir.config_parameter'].sudo().set_param('room_booking.timezone', 'UTC')
         self.env['room.booking.report'].init()
 
     def _booking(self, room, day, hour, state, attendees, org=None, purpose_type='other'):
@@ -163,3 +164,8 @@ class TestRoomBookingMonthlyReport(TransactionCase):
         self.assertEqual(action['type'], 'ir.actions.report')
         self.assertEqual(action['report_name'], 'room_booking_report.report_monthly')
         self.assertEqual(action['context']['active_ids'], wiz.ids)
+
+    def test_period_bounds_follow_campus_timezone(self):
+        self.env['ir.config_parameter'].sudo().set_param('room_booking.timezone', 'Asia/Jakarta')
+        wiz = self._wizard(date(2026, 9, 1), date(2026, 9, 30))
+        self.assertEqual(wiz._utc_bounds(), (datetime(2026, 8, 31, 17, 0), datetime(2026, 9, 30, 17, 0)))

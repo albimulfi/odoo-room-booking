@@ -6,6 +6,7 @@ import pytz
 from psycopg2 import IntegrityError
 from odoo.exceptions import AccessError, MissingError, UserError
 from odoo.http import request
+from ..tools import campus_time
 
 _logger = logging.getLogger(__name__)
 
@@ -96,21 +97,14 @@ def api_endpoint(login_required=True):
     return decorator
 
 
-DEFAULT_TZ = 'Asia/Jakarta'
-
-
-def _user_tz():
-    user = request.env.user
-    name = DEFAULT_TZ if user._is_public() else (user.tz or DEFAULT_TZ)
-    try:
-        return pytz.timezone(name)
-    except pytz.UnknownTimeZoneError:
-        return pytz.timezone(DEFAULT_TZ)
+def _campus_tz():
+    """Zona waktu kampus; waktu tanpa offset dari klien dianggap berada di sini."""
+    return campus_time.tz(request.env)
 
 
 def parse_datetime(value, name='waktu'):
     """ISO 8601 -> datetime UTC tanpa zona (format yang dipakai database Odoo).
-    Tanpa offset, waktu dianggap berada di zona waktu pengguna."""
+    Tanpa offset, waktu dianggap berada di zona waktu kampus."""
     if not isinstance(value, str) or not value.strip():
         raise ApiError('invalid_datetime', 'Parameter %s wajib diisi (format ISO 8601).' % name)
     value = value.strip().replace('Z', '+00:00')
@@ -122,7 +116,7 @@ def parse_datetime(value, name='waktu'):
     except ValueError:
         raise ApiError('invalid_datetime', 'Parameter %s bukan tanggal/waktu ISO 8601 yang valid.' % name)
     if dt.tzinfo is None:
-        dt = _user_tz().localize(dt)
+        dt = _campus_tz().localize(dt)
     return dt.astimezone(pytz.utc).replace(tzinfo=None)
 
 
@@ -130,7 +124,7 @@ def format_datetime(dt):
     """datetime UTC dari database -> teks ISO 8601 di zona waktu pengguna."""
     if not dt:
         return None
-    return pytz.utc.localize(dt).astimezone(_user_tz()).isoformat(timespec='minutes')
+    return pytz.utc.localize(dt).astimezone(_campus_tz()).isoformat(timespec='minutes')
 
 
 def format_hour(value):

@@ -15,6 +15,7 @@ class TestRoomBookingBoard(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.env = cls.env(context=dict(cls.env.context, tz='UTC', mail_notrack=True))
+        cls.env['ir.config_parameter'].sudo().set_param('room_booking.timezone', 'UTC')  # tes ini dihitung dalam UTC
         Users = cls.env['res.users'].with_context(no_reset_password=True)
         g_user = cls.env.ref('room_booking.group_room_booking_user')
         g_approver = cls.env.ref('room_booking.group_room_booking_approver')
@@ -163,3 +164,10 @@ class TestRoomBookingBoard(TransactionCase):
         period = self._data('last_month')['period']
         self.assertEqual((period['date_from'], period['date_to']), ('2026-09-01', '2026-09-30'))
 
+    def test_period_bounds_follow_campus_timezone(self):
+        self.env['ir.config_parameter'].sudo().set_param('room_booking.timezone', 'Asia/Jakarta')
+        with patch.object(fields.Datetime, 'now', return_value=datetime(2026, 10, 14, 18, 0)):
+            first, start, end = self.env['room.booking.board']._period_bounds('month')
+        self.assertEqual(first.isoformat(), '2026-10-01')
+        self.assertEqual(start, datetime(2026, 9, 30, 17, 0))
+        self.assertEqual(end, datetime(2026, 10, 31, 17, 0))

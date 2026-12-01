@@ -1,5 +1,6 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
+from ..tools import campus_time
 
 ROOM_TYPES = [
     ('classroom', 'Ruang Kelas'),
@@ -62,10 +63,10 @@ class RoomRoom(models.Model):
 
     def _is_open_between(self, start_dt, end_dt):
         """True jika rentang waktu (UTC) berada pada hari yang sama dan di dalam
-        jam operasional ruangan, dihitung dalam zona waktu user."""
+        jam operasional ruangan, dihitung dalam zona waktu kampus."""
         self.ensure_one()
-        start = fields.Datetime.context_timestamp(self, start_dt)
-        end = fields.Datetime.context_timestamp(self, end_dt)
+        start = campus_time.to_local(self.env, start_dt)
+        end = campus_time.to_local(self.env, end_dt)
         if start.date() != end.date():
             return False
         start_h = start.hour + start.minute / 60.0

@@ -18,6 +18,7 @@ Modul reservasi ruangan dan fasilitas:
         'security/room_booking_security.xml',
         'security/ir.model.access.csv',
         'data/ir_sequence_data.xml',
+        'data/config_parameter_data.xml',
         'data/mail_template_data.xml',
         'data/ir_cron_data.xml',
         'views/room_room_views.xml',

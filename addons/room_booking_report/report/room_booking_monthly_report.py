@@ -1,4 +1,6 @@
-from odoo import api, models
+from odoo import api, fields, models
+
+from odoo.addons.room_booking.tools import campus_time
 
 
 class ReportRoomBookingMonthly(models.AbstractModel):
@@ -16,4 +18,5 @@ class ReportRoomBookingMonthly(models.AbstractModel):
             'docs': wizards,
             'data': {wiz.id: wiz._get_report_data() for wiz in wizards},
             'printed_by': self.env.user.name,
+            'printed_at': campus_time.to_local(self.env, fields.Datetime.now()).strftime('%d/%m/%Y %H:%M'),
         }

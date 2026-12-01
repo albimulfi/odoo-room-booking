@@ -15,6 +15,7 @@ class TestRoomBookingDashboard(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.env = cls.env(context=dict(cls.env.context, tz='UTC', mail_notrack=True))
+        cls.env['ir.config_parameter'].sudo().set_param('room_booking.timezone', 'UTC')   # tes ini dihitung dalam UTC
         Users = cls.env['res.users'].with_context(no_reset_password=True)
         g_user = cls.env.ref('room_booking.group_room_booking_user')
         g_approver = cls.env.ref('room_booking.group_room_booking_approver')

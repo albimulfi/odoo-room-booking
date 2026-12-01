@@ -5,6 +5,7 @@ from datetime import timedelta
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import plaintext2html
+from ..tools import campus_time
 _logger = logging.getLogger(__name__)
 
 ACTIVE_STATES = ('submitted', 'approved')
@@ -111,9 +112,11 @@ class RoomBooking(models.Model):
             return default
 
     def _fmt_dt(self, dt):
-        """Format datetime UTC ke zona waktu user."""
-        self.ensure_one()
-        return fields.Datetime.context_timestamp(self, dt).strftime(DT_FORMAT)
+        return campus_time.to_local(self.env, dt).strftime(DT_FORMAT)
+
+    def campus_timezone(self):
+        """Nama zona waktu kampus; dipakai template email."""
+        return campus_time.tz_name(self.env)
 
     # ------------------------------------------------------------------
     # Compute
@@ -165,8 +168,8 @@ class RoomBooking(models.Model):
         for rec in self:
             if not (rec.room_id and rec.start_datetime and rec.end_datetime):
                 continue
-            start = fields.Datetime.context_timestamp(rec, rec.start_datetime)
-            end = fields.Datetime.context_timestamp(rec, rec.end_datetime)
+            start = campus_time.to_local(self.env, rec.start_datetime)
+            end = campus_time.to_local(self.env, rec.end_datetime)
             if start.date() != end.date():
                 raise ValidationError(_("Booking harus dimulai dan selesai pada hari yang sama."))
             start_h = start.hour + start.minute / 60.0

@@ -1,12 +1,11 @@
-from datetime import datetime, time, timedelta
-
-import pytz
+from datetime import timedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
 
 from odoo.addons.room_booking.models.room_booking import PURPOSE_TYPES
 from ..models.room_booking_report import WEEKDAYS
+from odoo.addons.room_booking.tools import campus_time
 from odoo.addons.room_booking.models.room_room import ROOM_TYPES
 
 MONTH_NAMES = [
@@ -67,14 +66,10 @@ class RoomBookingMonthlyWizard(models.TransientModel):
     # Pengumpulan data laporan
     # ------------------------------------------------------------------
     def _utc_bounds(self):
-        """Batas periode (UTC) berdasarkan tanggal yang dipilih dalam zona waktu pengguna."""
+        """Batas periode (UTC) berdasarkan tanggal yang dipilih dalam zona waktu kampus."""
         self.ensure_one()
-        tz = pytz.timezone(self.env.context.get('tz') or self.env.user.tz or 'UTC')
-
-        def to_utc(day):
-            return tz.localize(datetime.combine(day, time.min)).astimezone(pytz.utc).replace(tzinfo=None)
-
-        return to_utc(self.date_from), to_utc(self.date_to + timedelta(days=1))
+        return (campus_time.local_midnight_utc(self.env, self.date_from),
+                campus_time.local_midnight_utc(self.env, self.date_to + timedelta(days=1)))
 
     @staticmethod
     def _capacity_verdict(usage, bookings):

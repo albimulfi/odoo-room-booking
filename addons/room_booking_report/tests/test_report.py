@@ -13,6 +13,7 @@ class TestRoomBookingReport(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.env = cls.env(context=dict(cls.env.context, tz='UTC', mail_notrack=True))
+        cls.env['ir.config_parameter'].sudo().set_param('room_booking.timezone', 'UTC')  # tes ini dihitung dalam UTC
         Users = cls.env['res.users'].with_context(no_reset_password=True)
         g_user = cls.env.ref('room_booking.group_room_booking_user')
         g_approver = cls.env.ref('room_booking.group_room_booking_approver')
@@ -107,7 +108,7 @@ class TestRoomBookingReport(TransactionCase):
         return self.env['room.booking.report'].search([('booking_id', '=', booking.id)])
 
     def _set_report_timezone(self, tz):
-        self.env['ir.config_parameter'].sudo().set_param('room_booking.report_timezone', tz)
+        self.env['ir.config_parameter'].sudo().set_param('room_booking.timezone', tz)
         self.env['room.booking.report'].init()   # bangun ulang SQL view dengan zona waktu baru
 
     def test_weekday_and_hour_follow_campus_timezone(self):

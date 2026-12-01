@@ -1,9 +1,8 @@
-import pytz
-
 from odoo import fields, models, tools
 
 from odoo.addons.room_booking.models.room_booking import PURPOSE_TYPES
 from odoo.addons.room_booking.models.room_room import ROOM_TYPES
+from odoo.addons.room_booking.tools import campus_time
 
 CAMPUS_ROLES = [
     ('student', 'Mahasiswa'),
@@ -28,7 +27,7 @@ WEEKDAYS = [
     ('6', 'Sabtu'),
     ('7', 'Minggu'),
 ]
-DEFAULT_REPORT_TZ = 'Asia/Jakarta'
+
 
 class RoomBookingReport(models.Model):
     """Bahan laporan: satu baris per booking yang sudah diajukan (selain Draft).
@@ -64,11 +63,9 @@ class RoomBookingReport(models.Model):
     capacity_usage = fields.Float(string='Keterisian Kapasitas', readonly=True, group_operator='avg')
 
     def init(self):
-        # Hari dan jam dihitung dalam zona waktu kampus. Bisa diubah lewat parameter sistem
-        # 'room_booking.report_timezone' (lalu upgrade modul). Nilai yang tidak dikenal diabaikan.
-        tz = self.env['ir.config_parameter'].sudo().get_param('room_booking.report_timezone') or DEFAULT_REPORT_TZ
-        if tz not in pytz.all_timezones_set:
-            tz = DEFAULT_REPORT_TZ
+        # Hari dan jam dihitung dalam zona waktu kampus (parameter sistem 'room_booking.timezone').
+        # SQL view membakar zona waktu saat modul dimuat: setelah mengubah parameter, upgrade modul ini.
+        tz = campus_time.tz_name(self.env)
         tools.drop_view_if_exists(self.env.cr, self._table)
         self.env.cr.execute("""
             CREATE OR REPLACE VIEW %(table)s AS (

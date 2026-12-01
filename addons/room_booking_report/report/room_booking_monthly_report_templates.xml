@@ -117,7 +117,7 @@
                         <li>Jam tersibuk dihitung dari booking Disetujui dan Selesai menurut waktu mulai.</li>
                     </ul>
                     <p class="text-muted small">
-                        Dicetak oleh <span t-out="printed_by"/> pada <span t-out="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y %H:%M')"/>.
+                        Dicetak oleh <span t-out="printed_by"/> pada <span t-out="printed_at"/>.
                     </p>
                 </div>
             </t>

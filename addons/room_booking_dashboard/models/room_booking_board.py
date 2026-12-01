@@ -1,11 +1,11 @@
-from datetime import datetime, time, timedelta
+from datetime import timedelta
 
-import pytz
 from dateutil.relativedelta import relativedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
+from odoo.addons.room_booking.tools import campus_time
 from odoo.addons.room_booking_report.models.room_booking_report import CAMPUS_ROLES, REPORT_STATES
 from odoo.addons.room_booking_report.wizard.room_booking_monthly_wizard import MONTH_NAMES
 
@@ -29,24 +29,23 @@ class RoomBookingBoard(models.AbstractModel):
     @api.model
     def _period_bounds(self, period):
         """Tanggal awal (lokal), serta batas awal dan akhir periode dalam UTC (akhir eksklusif).
-        Batas bulan dihitung menurut zona waktu pengguna."""
+        Batas bulan dihitung menurut zona waktu kampus."""
         if period not in PERIODS:
             raise UserError(_("Periode tidak dikenal: %s") % period)
-        local_now = fields.Datetime.context_timestamp(self, fields.Datetime.now())
-        tz = pytz.timezone(local_now.tzinfo.zone)
+        local_now = campus_time.to_local(self.env, fields.Datetime.now())
         first = local_now.date().replace(day=1)
         if period == 'last_month':
             first = first - relativedelta(months=1)
         following = first + relativedelta(months=1)
 
         def to_utc(day):
-            return tz.localize(datetime.combine(day, time.min)).astimezone(pytz.utc).replace(tzinfo=None)
+            return campus_time.local_midnight_utc(self.env, day)
 
         return first, to_utc(first), to_utc(following)
 
     @api.model
     def _local_label(self, value):
-        local = fields.Datetime.context_timestamp(self, value)
+        local = campus_time.to_local(self.env, value)
         return '%d %s %d, %s' % (local.day, MONTH_NAMES[local.month - 1][:3], local.year, local.strftime('%H:%M'))
 
     @api.model
@@ -54,7 +53,7 @@ class RoomBookingBoard(models.AbstractModel):
         """Semua angka dashboard dalam satu panggilan."""
         self._check_allowed()
         first, start, end = self._period_bounds(period)
-        today = fields.Datetime.context_timestamp(self, fields.Datetime.now()).date()
+        today = campus_time.to_local(self.env, fields.Datetime.now()).date()
         last_day = first + relativedelta(months=1) - timedelta(days=1)
         if period == 'month':
             last_day = min(last_day, today)  # laporan bulan berjalan hanya sampai hari ini
