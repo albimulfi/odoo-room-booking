@@ -28,7 +28,7 @@ class RoomBookingApi(http.Controller):
             'login': user.login,
             'campus_role': user.room_campus_role or None,
             'campus_role_label': role_labels.get(user.room_campus_role) or None,
-            'campus_number': user.room_campus_number or None,
+            'campus_number': user.sudo().room_campus_number or None,   # pemilik boleh melihat NIM/NIP-nya sendiri
             'is_approver': user.has_group('room_booking.group_room_booking_approver'),
         }
 

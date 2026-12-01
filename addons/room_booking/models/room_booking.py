@@ -54,7 +54,9 @@ class RoomBooking(models.Model):
         'room.organization', string='Organisasi / Unit', tracking=True, ondelete='restrict')
     requester_role = fields.Selection(
         related='user_id.room_campus_role', string='Jenis Pemohon', store=True)
-    requester_number = fields.Char(related='user_id.room_campus_number', string='NIM / NIP')
+    requester_number = fields.Char(
+        related='user_id.room_campus_number', string='NIM / NIP',
+        groups='room_booking.group_room_booking_approver')
     can_approve = fields.Boolean(compute='_compute_can_approve')
     attendee_ids = fields.One2many('room.booking.attendee', 'booking_id', string='Peserta Hadir')
     attendee_count = fields.Integer(string='Jumlah Peserta Hadir', compute='_compute_attendee_count')
