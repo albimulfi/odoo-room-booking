@@ -14,7 +14,7 @@ Dikembangkan sebagai project akhir magang.
 - Hak akses: Pengguna, Approver, Admin Fasilitas
 
 ## Persyaratan
-Odoo 17.0 (Community), PostgreSQL, Python 3.10+
+Odoo 17.0 (Community), PostgreSQL (dengan ekstensi `btree_gist`, dipasang otomatis oleh modul; jika pengguna database tidak berhak, pasang sekali dengan `CREATE EXTENSION btree_gist;` lewat superuser), Python 3.10+
 
 ## Instalasi
 1. Clone ke dalam folder addons dengan nama folder `room_booking`:
