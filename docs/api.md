@@ -54,7 +54,7 @@ diajukan tidak meninggalkan draf.
 | GET | `/ping` | Cek layanan (tanpa login). `data.api_version` berisi versi API. |
 | POST | `/auth/login` | Body: `login`, `password`, opsional `db`. Mengembalikan profil. |
 | POST | `/auth/logout` | Mengakhiri sesi. |
-| GET | `/me` | Profil: `id`, `name`, `login`, `campus_role`, `campus_role_label`, `campus_number`, `is_approver`. |
+| GET | `/me` | Profil: `id`, `name`, `login`, `campus_role`, `campus_role_label`, `campus_number (NIM/NIP milik sendiri; hanya Approver ke atas yang bisa membaca NIM/NIP orang lain, di luar API)`, `is_approver`. |
 | GET | `/bookings/<id>/qr` | |
 | POST | `/bookings/<id>/qr/reset` | |
 | GET | `/checkin/<token>`|  |
