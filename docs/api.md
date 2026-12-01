@@ -41,6 +41,7 @@ milik sendiri.
 | 403 | `forbidden` | Tidak punya hak akses |
 | 404 | `not_found` | Data tidak ada (atau bukan milik pengguna) |
 | 409 | `duplicate` | Data kembar (mis. NIM yang sama pada satu booking) |
+| 409 | `slot_conflict` | Dua pengajuan berebut slot yang sama pada saat bersamaan (ditolak oleh constraint database) |
 | 415 | `unsupported_media_type` | Content-Type bukan application/json |
 | 500 | `server_error` | Kesalahan tak terduga (detail ada di log server) |
 

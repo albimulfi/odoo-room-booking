@@ -4,6 +4,8 @@ from odoo.tests import tagged
 
 from .common_api import ApiHttpCase
 
+from unittest.mock import patch
+
 
 def _iso(dt):
     return dt.strftime('%Y-%m-%dT%H:%M:%SZ')
@@ -76,6 +78,17 @@ class TestRoomBookingApiBookings(ApiHttpCase):
         res = self.api_post('/api/v1/bookings', self._payload(purpose='Bentrok API'))
         self.assertEqual(res.status_code, 400)
         self.assertEqual(self._count('Bentrok API'), 0)
+
+    def test_database_conflict_is_reported_as_409(self):
+        """Meniru dua pengajuan serentak: cek Python 'tidak melihat' pengajuan lain (ACTIVE_STATES
+        dipersempit selama permintaan), tetapi constraint database tetap menolaknya."""
+        self.api_login(self.user)
+        self.assertEqual(self.api_post('/api/v1/bookings', self._payload()).status_code, 201)
+        with patch('odoo.addons.room_booking.models.room_booking.ACTIVE_STATES', ('approved',)):
+            res = self.api_post('/api/v1/bookings', self._payload(purpose='Bentrok DB'))
+        self.assertEqual(res.status_code, 409, res.text)
+        self.assertEqual(res.json()['error']['code'], 'slot_conflict')
+        self.assertEqual(self._count('Bentrok DB'), 0)
 
     def test_past_start_is_rejected_and_nothing_is_saved(self):
         self.api_login(self.user)

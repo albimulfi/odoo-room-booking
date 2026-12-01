@@ -57,7 +57,14 @@ def api_endpoint(login_required=True):
             try:
                 if login_required and request.env.user._is_public():
                     raise ApiError('unauthorized', 'Silakan login terlebih dahulu.', 401)
-                return func(self, *args, **kwargs)
+                response = func(self, *args, **kwargs)
+                # Constraint anti-bentrok di database ditunda sampai commit. Periksa sekarang supaya
+                # pelanggarannya masih bisa dijawab sebagai JSON (lihat except IntegrityError),
+                # lalu kembalikan ke mode tunda.
+                request.env.flush_all()
+                request.env.cr.execute('SET CONSTRAINTS ALL IMMEDIATE')
+                request.env.cr.execute('SET CONSTRAINTS ALL DEFERRED')
+                return response
             except ApiError as exc:
                 request.env.cr.rollback()
                 return json_error(exc.code, exc.message, exc.status)
@@ -72,6 +79,10 @@ def api_endpoint(login_required=True):
                 return json_error('validation_error', str(exc), 400)
             except IntegrityError as exc:
                 request.env.cr.rollback()
+                if exc.pgcode == '23P01':  # exclusion_violation: dua pengajuan berebut slot yang sama
+                    return json_error(
+                        'slot_conflict',
+                        'Ruangan baru saja dipesan pada waktu tersebut. Silakan pilih waktu lain.', 409)
                 if exc.pgcode == '23505':  # unique_violation, mis. NIM ganda pada satu booking
                     return json_error(
                         'duplicate', 'Data yang sama sudah ada (misalnya NIM / ID peserta sudah tercatat).', 409)
