@@ -8,7 +8,7 @@ Modul ini bergantung pada `room_booking` dan tidak mengubah datanya (hanya memba
 Komponen OWL (`static/src/js/dashboard.js`) memanggil satu method server,
 `room.booking.board.get_data(period)`, dan menampilkan hasilnya. Semua rumus ada di server,
 dan hak akses dicek di sana: pengguna selain Approver dan Admin Fasilitas mendapat `AccessError`.
-Periode yang tersedia: `month` (bulan ini) dan `last_month` (bulan lalu), menurut zona waktu pengguna.
+Periode yang tersedia: `month` (bulan ini) dan `last_month` (bulan lalu), menurut zona waktu kampus.
 
 get_data ikut mengirim period.date_from dan period.date_to untuk tombol laporan.
 

@@ -19,9 +19,8 @@ cookie yang sama pada permintaan berikutnya. Web harus satu domain dengan Odoo (
 **Permintaan.** `POST` dan `DELETE` wajib memakai header `Content-Type: application/json`
 (body boleh `{}` bila tidak ada isian). Tanpa itu, respons `415`. Ini juga pengaman CSRF.
 
-**Waktu.** Format ISO 8601. Tanpa offset (`2026-11-26T09:00`) dianggap zona waktu pengguna
-(cadangan: Asia/Jakarta). Respons selalu memuat offset (`2026-11-26T09:00+07:00`).
-Tanda `+` pada URL harus ditulis `%2B`.
+**Waktu.** Format ISO 8601. Tanpa offset (`2026-11-26T09:00`) dianggap zona waktu kampus
+(parameter sistem `room_booking.timezone`, bawaan Asia/Jakarta). Respons selalu memuat offset (`2026-11-26T09:00+07:00`).
 
 **Paginasi.** Daftar mendukung `limit` (1-100, bawaan 50) dan `offset`. Respons memuat `total`.
 
