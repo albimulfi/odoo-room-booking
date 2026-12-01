@@ -8,6 +8,13 @@ from odoo.tools import plaintext2html
 ACTIVE_STATES = ('submitted', 'approved')
 CHECKIN_EARLY_MINUTES = 15
 DT_FORMAT = '%d/%m/%Y %H:%M'
+# Field yang hanya boleh diubah oleh method alur kerja (ajukan, setujui, tolak, check-in, dst.).
+WORKFLOW_FIELDS = {
+    'state', 'approver_id', 'reject_reason', 'check_in_datetime',
+    'submitted_datetime', 'reminder_sent', 'checkin_token',
+}
+# Field inti yang terkunci setelah booking keluar dari Draft.
+LOCKED_AFTER_DRAFT = {'room_id', 'user_id', 'start_datetime', 'end_datetime', 'attendees'}
 PURPOSE_TYPES = [
     ('lecture', 'Perkuliahan / Kuliah Pengganti'),
     ('exam', 'Ujian / Sidang'),
@@ -196,10 +203,32 @@ class RoomBooking(models.Model):
     # ------------------------------------------------------------------
     @api.model_create_multi
     def create(self, vals_list):
+        if not self.env.su:
+            for vals in vals_list:
+                forbidden = {key for key in WORKFLOW_FIELDS if vals.get(key)}
+                if vals.get('state') == 'draft':
+                    forbidden.discard('state')
+                if forbidden:
+                    raise AccessError(_("Status booking hanya bisa diubah lewat tombol proses."))
         for vals in vals_list:
             if vals.get('name', 'New') == 'New':
                 vals['name'] = self.env['ir.sequence'].next_by_code('room.booking') or 'New'
         return super().create(vals_list)
+
+    def write(self, vals):
+        if not self.env.su:
+            if WORKFLOW_FIELDS & set(vals):
+                raise AccessError(_("Status booking hanya bisa diubah lewat tombol proses."))
+            if LOCKED_AFTER_DRAFT & set(vals) and any(rec.state != 'draft' for rec in self):
+                raise UserError(_(
+                    "Booking yang sudah diajukan tidak dapat diubah. "
+                    "Batalkan lalu kembalikan ke Draft bila perlu."))
+        return super().write(vals)
+
+    def _workflow_write(self, vals):
+        """Satu-satunya jalur menulis field alur kerja. Izin sudah diperiksa method pemanggilnya
+        (action_approve dst.); sudo() hanya melewati penjaga write(), bukan pemeriksaan peran."""
+        return self.sudo().write(vals)
 
     def unlink(self):
         if any(rec.state not in ('draft', 'cancelled') for rec in self):
@@ -311,13 +340,13 @@ class RoomBooking(models.Model):
                     _("%s belum memiliki penanggung jawab, sehingga booking belum dapat diajukan. "
                       "Hubungi Admin Fasilitas.") % rec.room_id.name)
             rec._check_no_show_limit()
-        self.write({'state': 'submitted', 'submitted_datetime': now, 'reminder_sent': False})
+        self._workflow_write({'state': 'submitted', 'submitted_datetime': now, 'reminder_sent': False})
         self._notify_approvers()
 
     def action_approve(self):
         self._check_can_approve()
         self._check_state(('submitted',), _("Hanya booking berstatus Diajukan yang dapat disetujui."))
-        self.write({'state': 'approved', 'approver_id': self.env.user.id, 'reject_reason': False})
+        self._workflow_write({'state': 'approved', 'approver_id': self.env.user.id, 'reject_reason': False})
         self._close_approval_activities()
         self._notify_requester()
 
@@ -338,7 +367,7 @@ class RoomBooking(models.Model):
     def _do_reject(self, reason):
         self._check_can_approve()
         self._check_state(('submitted',), _("Hanya booking berstatus Diajukan yang dapat ditolak."))
-        self.write({'state': 'rejected', 'reject_reason': reason, 'approver_id': self.env.user.id})
+        self._workflow_write({'state': 'rejected', 'reject_reason': reason, 'approver_id': self.env.user.id})
         self._close_approval_activities()
         self._notify_requester()
 
@@ -355,7 +384,7 @@ class RoomBooking(models.Model):
                         'm': CHECKIN_EARLY_MINUTES, 't': rec._fmt_dt(rec.start_datetime)})
             if now > rec.end_datetime:
                 raise ValidationError(_("Waktu booking sudah berakhir, check-in tidak dapat dilakukan."))
-        self.write({'check_in_datetime': now})
+        self._workflow_write({'check_in_datetime': now})
 
     # ------------------------------------------------------------------
     # Check-in peserta lewat QR
@@ -420,19 +449,19 @@ class RoomBooking(models.Model):
     def action_done(self):
         self._check_can_approve()
         self._check_state(('approved',), _("Hanya booking berstatus Disetujui yang dapat diselesaikan."))
-        self.write({'state': 'done'})
+        self._workflow_write({'state': 'done'})
 
     def action_cancel(self):
         self._check_state(
             ('draft', 'submitted', 'approved'),
             _("Booking dengan status ini tidak dapat dibatalkan."))
         was_submitted = self.filtered(lambda r: r.state == 'submitted')
-        self.write({'state': 'cancelled'})
+        self._workflow_write({'state': 'cancelled'})
         was_submitted._close_approval_activities()
 
     def action_set_draft(self):
         self._check_state(('cancelled', 'rejected'), _("Hanya booking Dibatalkan/Ditolak yang dapat dikembalikan ke Draft."))
-        self.write({'state': 'draft'})
+        self._workflow_write({'state': 'draft'})
 
     # ------------------------------------------------------------------
     # Cron: dijalankan otomatis setiap 5 menit
@@ -452,11 +481,11 @@ class RoomBooking(models.Model):
             ('end_datetime', '>', now),
         ])
         pending._send_approval_reminder(reminder_hours)
-        pending.write({'reminder_sent': True})
+        pending._workflow_write({'reminder_sent': True})
 
         # 2) Kedaluwarsa: tidak pernah diproses sampai acara lewat
         expired = self.search([('state', '=', 'submitted'), ('end_datetime', '<', now)])
-        expired.write({'state': 'cancelled'})
+        expired._workflow_write({'state': 'cancelled'})
         for rec in expired:
             rec.message_post(body=_("Booking dibatalkan otomatis karena tidak diproses sampai waktu acara berakhir."))
         expired._close_approval_activities()
@@ -467,7 +496,7 @@ class RoomBooking(models.Model):
             ('check_in_datetime', '=', False),
             ('start_datetime', '<', now - timedelta(minutes=grace)),
         ])
-        no_shows.write({'state': 'no_show'})
+        no_shows._workflow_write({'state': 'no_show'})
         for rec in no_shows:
             rec.message_post(body=_(
                 "Pemohon tidak check-in dalam %s menit setelah acara dimulai. Slot dilepas otomatis.") % grace)
@@ -478,5 +507,5 @@ class RoomBooking(models.Model):
             ('check_in_datetime', '!=', False),
             ('end_datetime', '<', now),
         ])
-        finished.write({'state': 'done'})
+        finished._workflow_write({'state': 'done'})
         return True
