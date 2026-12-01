@@ -20,9 +20,13 @@ class TestRoomBookingApiCalendar(ApiHttpCase):
             'opening_hour': 0.0, 'closing_hour': 24.0})
 
     def _booking(self, state='approved'):
+        # Tiap booking dalam satu test memakai hari berbeda supaya tidak saling bentrok.
+        offset = getattr(self, '_booking_count', 0)
+        self._booking_count = offset + 1
+        start = START + timedelta(days=offset)
         booking = self.env['room.booking'].with_context(mail_notrack=True).create({
             'room_id': self.room.id, 'user_id': self.user.id, 'purpose': 'Tes kalender, dengan; tanda baca',
-            'attendees': 4, 'start_datetime': START, 'end_datetime': START + timedelta(hours=2)})
+            'attendees': 4, 'start_datetime': start, 'end_datetime': start + timedelta(hours=2)})
         booking.write({'state': state})
         return booking
 
