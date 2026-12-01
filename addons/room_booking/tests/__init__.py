@@ -15,4 +15,5 @@ from . import test_booking_overlap_db
 from . import test_campus_time
 from . import test_timezone_consistency
 from . import test_manifest_files
+from . import test_privacy
 
