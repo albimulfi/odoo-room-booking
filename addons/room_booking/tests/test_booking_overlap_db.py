@@ -47,16 +47,30 @@ class TestBookingOverlapDatabase(TransactionCase):
             self.env.cr.fetchall(), [(True, True)],
             "Constraint anti-bentrok belum terpasang. Cek ekstensi btree_gist dan log 'unable to add constraint'.")
 
-    def test_database_blocks_overlap_when_python_check_is_bypassed(self):
-        for state in ('submitted', 'approved'):
-            with self.subTest(state=state):
-                first = self._booking(start=START + timedelta(days=1 if state == 'approved' else 0), state=state)
-                second = self._booking(start=first.start_datetime + timedelta(hours=1))   # draft, tumpang tindih
-                # UPDATE langsung lewat SQL meniru dua transaksi yang saling tidak melihat.
-                self.env.cr.execute("UPDATE room_booking SET state = %s WHERE id = %s", [state, second.id])
-                with mute_logger('odoo.sql_db'), self.assertRaises(IntegrityError):
-                    self._check_db()
-                self.env.cr.execute("UPDATE room_booking SET state = 'draft' WHERE id = %s", [second.id])
+    def test_constraint_only_covers_approved_bookings(self):
+        self.env.cr.execute(
+            "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+            "WHERE conname = 'room_booking_no_active_overlap'")
+        definition = self.env.cr.fetchone()[0]
+        self.assertIn('approved', definition)
+        self.assertNotIn('submitted', definition)
+
+    def test_database_blocks_overlap_between_approved_bookings(self):
+        first = self._booking(state='approved')
+        second = self._booking(start=first.start_datetime + timedelta(hours=1))  # draft, tumpang tindih
+        # UPDATE langsung lewat SQL meniru dua transaksi yang saling tidak melihat.
+        self.env.cr.execute("UPDATE room_booking SET state = 'approved' WHERE id = %s", [second.id])
+        with mute_logger('odoo.sql_db'), self.assertRaises(IntegrityError):
+            self._check_db()
+
+    def test_database_allows_overlapping_pending_requests(self):
+        first = self._booking(state='submitted')
+        second = self._booking(start=first.start_datetime + timedelta(hours=1), state='submitted')
+        third = self._booking(start=first.start_datetime + timedelta(minutes=30))
+        self.env.cr.execute("UPDATE room_booking SET state = 'approved' WHERE id = %s", [first.id])
+        self.env.cr.execute("UPDATE room_booking SET state = 'submitted' WHERE id = %s", [third.id])
+        self._check_db()
+        self.assertEqual(second.state, 'submitted')
 
     def test_back_to_back_bookings_are_allowed(self):
         self._booking(state='approved')

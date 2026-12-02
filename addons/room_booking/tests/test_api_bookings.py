@@ -72,19 +72,37 @@ class TestRoomBookingApiBookings(ApiHttpCase):
         self.assertEqual(res.json()['error']['code'], 'validation_error')
         self.assertEqual(self._count('Kelebihan'), 0)
 
-    def test_overlap_is_rejected_and_draft_is_rolled_back(self):
+    def test_overlap_with_approved_is_rejected_and_draft_is_rolled_back(self):
         self.api_login(self.user)
-        self.assertEqual(self.api_post('/api/v1/bookings', self._payload()).status_code, 201)
+        res = self.api_post('/api/v1/bookings', self._payload())
+        self.assertEqual(res.status_code, 201)
+        self.env['room.booking'].browse(res.json()['data']['id']).write({'state': 'approved'})
         res = self.api_post('/api/v1/bookings', self._payload(purpose='Bentrok API'))
         self.assertEqual(res.status_code, 400)
         self.assertEqual(self._count('Bentrok API'), 0)
 
-    def test_database_conflict_is_reported_as_409(self):
-        """Meniru dua pengajuan serentak: cek Python 'tidak melihat' pengajuan lain (ACTIVE_STATES
-        dipersempit selama permintaan), tetapi constraint database tetap menolaknya."""
+    def test_overlapping_pending_requests_are_both_accepted(self):
         self.api_login(self.user)
-        self.assertEqual(self.api_post('/api/v1/bookings', self._payload()).status_code, 201)
-        with patch('odoo.addons.room_booking.models.room_booking.ACTIVE_STATES', ('approved',)):
+        self.assertEqual(self.api_post('/api/v1/bookings', self._payload(purpose='Pengajuan 1')).status_code, 201)
+        self.api_login(self.other)
+        res = self.api_post('/api/v1/bookings', self._payload(purpose='Pengajuan 2'))
+        self.assertEqual(res.status_code, 201, res.text)
+        self.assertEqual(res.json()['data']['state'], 'submitted')
+
+    def test_database_conflict_is_reported_as_409(self):
+        """Meniru dua persetujuan serentak: cek Python 'tidak melihat' booking Disetujui lain
+        (LOCKING_STATES dikosongkan selama permintaan), tetapi constraint database tetap menolaknya."""
+        self.api_login(self.user)
+        first = self.api_post('/api/v1/bookings', self._payload(purpose='Pertama'))
+        self.assertEqual(first.status_code, 201)
+        self.env['room.booking'].browse(first.json()['data']['id']).write({'state': 'approved'})
+
+        def approve_instead_of_submit(records):
+            records._workflow_write({'state': 'approved'})
+
+        Booking = type(self.env['room.booking'])
+        with patch('odoo.addons.room_booking.models.room_booking.LOCKING_STATES', ()), \
+                patch.object(Booking, 'action_submit', approve_instead_of_submit):
             res = self.api_post('/api/v1/bookings', self._payload(purpose='Bentrok DB'))
         self.assertEqual(res.status_code, 409, res.text)
         self.assertEqual(res.json()['error']['code'], 'slot_conflict')
