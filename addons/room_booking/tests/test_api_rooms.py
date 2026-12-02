@@ -106,3 +106,18 @@ class TestRoomBookingApiRooms(HttpCase):
         self.assertEqual([(i['status'], i['status_label']) for i in items], [('submitted', 'Menunggu persetujuan')])
         res = self._get('/api/v1/rooms/available', start='2026-12-02T09:30', end='2026-12-02T10:30')
         self.assertIn('API-B', {r['code'] for r in res.json()['data']['items']})
+
+    def test_slots_include_class_schedule_as_separate_blocks(self):
+        # 1 Des 2026 adalah hari Selasa; kuliah 13:00-15:00 WIB berlaku sampai 15 Des
+        self.env['room.class.schedule'].create({
+            'name': 'Algoritma', 'room_id': self.room_a.id, 'weekday': '1',
+            'start_time': 13.0, 'end_time': 15.0,
+            'date_from': datetime(2026, 12, 1).date(), 'date_to': datetime(2026, 12, 15).date()})
+        self._login()
+        res = self._get('/api/v1/rooms/%d/slots' % self.room_a.id, date_from='2026-12-01', date_to='2026-12-09')
+        self.assertEqual(res.status_code, 200)
+        items = res.json()['data']['items']
+        self.assertEqual([item['status'] for item in items], ['approved', 'class', 'class'])
+        self.assertEqual(items[1]['start'], '2026-12-01T13:00+07:00')
+        self.assertEqual(items[2]['start'], '2026-12-08T13:00+07:00')
+        self.assertEqual((items[1]['status_label'], items[1]['title']), ('Jadwal kuliah', 'Algoritma'))
