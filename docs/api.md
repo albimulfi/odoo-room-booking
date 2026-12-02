@@ -72,7 +72,7 @@ dan `facilities` untuk mengisi formulir.
 | GET | `/rooms` | Filter: `q`, `room_type`, `min_capacity`, `facility_ids` (mis. `1,2`, semua harus dimiliki), `limit`, `offset` |
 | GET | `/rooms/<id>` | Detail (menambah `description`) |
 | GET | `/rooms/available` | Wajib `start`, `end`. Opsional `attendees`, `room_type`, `facility_ids`. Hanya ruangan kosong dan buka pada rentang itu. |
-| GET | `/rooms/<id>/slots` | Slot terisi tanpa data pemesan. `date_from`, `date_to` (bawaan 7 hari, maks 62 hari) |
+| GET | `/rooms/<id>/slots` | Slot terisi tanpa data pemesan. `date_from`, `date_to` (bawaan 7 hari, maks 62 hari). Setiap item punya `status`: `approved` (Terisi), `submitted` (Menunggu persetujuan, tidak mengunci slot), atau `class` (jadwal kuliah rutin, dengan `title` berisi keterangan kuliah) |
 
 hanya booking Disetujui yang membuat ruangan dianggap terisi
 ## Booking

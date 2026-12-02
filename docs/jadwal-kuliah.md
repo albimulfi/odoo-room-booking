@@ -33,4 +33,10 @@ Menu **Konfigurasi > Jadwal Kuliah** (hanya Admin Fasilitas).
 - Menambah jadwal kuliah tidak memeriksa booking yang sudah ada di jam itu. Booking Disetujui yang sudah ada tetap
   berlaku. Isi jadwal semester sebelum booking dibuka.
 
-Tampilan di jadwal mingguan, impor CSV, dan laporan ditambahkan pada langkah berikutnya.
+## Tampilan
+Jadwal mingguan di web (`#/rooms/<id>/schedule`) menampilkan jadwal kuliah sebagai blok abu kebiruan
+"Jadwal kuliah: <keterangan>", terpisah dari booking kegiatan. Blok itu tidak bisa diklik untuk booking.
+API `GET /rooms/<id>/slots` memuatnya sebagai item berstatus `class`. Kalender "Ketersediaan Ruangan" di
+backend hanya menampilkan booking.
+
+Impor CSV dan laporan ditambahkan pada langkah berikutnya.
