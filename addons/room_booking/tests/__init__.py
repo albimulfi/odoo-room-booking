@@ -24,4 +24,5 @@ from . import test_competing_requests
 from . import test_class_schedule
 from . import test_class_schedule_blocking
 from . import test_class_occurrences
+from . import test_class_schedule_import
 
