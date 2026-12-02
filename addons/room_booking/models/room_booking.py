@@ -1,6 +1,6 @@
 import logging
 import secrets
-from datetime import timedelta
+from datetime import date, timedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
@@ -13,6 +13,8 @@ _logger = logging.getLogger(__name__)
 ACTIVE_STATES = ('submitted', 'approved')
 # Hanya status ini yang benar-benar mengunci slot. Pengajuan yang menunggu tidak menahan ruangan.
 LOCKING_STATES = ('approved',)
+# Status yang menghabiskan jatah pengajuan bulanan pemohon (Draft, Ditolak, Dibatalkan tidak dihitung).
+MONTHLY_LIMIT_STATES = ('submitted', 'approved', 'done', 'no_show')
 CHECKIN_EARLY_MINUTES = 15
 DT_FORMAT = '%d/%m/%Y %H:%M'
 # Field yang hanya boleh diubah oleh method alur kerja (ajukan, setujui, tolak, check-in, dst.).
@@ -264,6 +266,30 @@ class RoomBooking(models.Model):
                   "Pengajuan booking baru ditahan, silakan hubungi Admin Fasilitas.") % {
                     'user': self.user_id.name, 'n': count, 'limit': limit})
 
+    def _check_monthly_limit(self):
+        """Pemohon dibatasi sekian pengajuan per bulan kegiatan (0 = tanpa batas). Bulan dihitung dari
+        tanggal mulai kegiatan di zona waktu kampus."""
+        self.ensure_one()
+        limit = self._get_param_int('max_monthly_requests', 3)
+        if limit <= 0:
+            return
+        local = campus_time.to_local(self.env, self.start_datetime)
+        first = date(local.year, local.month, 1)
+        following = date(local.year + 1, 1, 1) if local.month == 12 else date(local.year, local.month + 1, 1)
+        count = self.sudo().search_count([
+            ('id', '!=', self.id),
+            ('user_id', '=', self.user_id.id),
+            ('state', 'in', MONTHLY_LIMIT_STATES),
+            ('start_datetime', '>=', campus_time.local_midnight_utc(self.env, first)),
+            ('start_datetime', '<', campus_time.local_midnight_utc(self.env, following)),
+        ])
+        if count >= limit:
+            raise ValidationError(
+                _("%(user)s sudah mengajukan %(n)s kegiatan pada bulan %(month)s (batas %(limit)s per bulan). "
+                  "Pengajuan baru untuk bulan itu ditahan. Batalkan pengajuan yang tidak jadi, atau hubungi "
+                  "Admin Fasilitas.") % {
+                    'user': self.user_id.name, 'n': count, 'month': local.strftime('%m/%Y'), 'limit': limit})
+
     # ------------------------------------------------------------------
     # ORM overrides
     # ------------------------------------------------------------------
@@ -422,6 +448,7 @@ class RoomBooking(models.Model):
                     _("%s belum memiliki penanggung jawab, sehingga booking belum dapat diajukan. "
                       "Hubungi Admin Fasilitas.") % rec.room_id.name)
             rec._check_no_show_limit()
+            rec._check_monthly_limit()
         for rec in self:
             rec._workflow_write({
                 'state': 'submitted', 'submitted_datetime': now, 'reminder_sent': False,
