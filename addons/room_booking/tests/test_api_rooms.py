@@ -93,3 +93,16 @@ class TestRoomBookingApiRooms(HttpCase):
         self.assertEqual(items[0]['status'], 'approved')
         self.assertEqual(items[0]['start'], '2026-12-01T09:00+07:00')
         self.assertFalse({'user', 'user_id', 'purpose', 'requester'} & set(items[0]))
+
+    def test_pending_requests_are_visible_but_do_not_make_the_room_busy(self):
+        start = datetime(2026, 12, 2, 2)   # 2 Des 2026 09:00-11:00 WIB
+        booking = self.env['room.booking'].with_context(mail_notrack=True).create({
+            'room_id': self.room_b.id, 'user_id': self.user.id, 'purpose': 'Menunggu', 'attendees': 5,
+            'start_datetime': start, 'end_datetime': start + timedelta(hours=2)})
+        booking.write({'state': 'submitted'})
+        self._login()
+        res = self._get('/api/v1/rooms/%d/slots' % self.room_b.id, date_from='2026-12-02', date_to='2026-12-03')
+        items = res.json()['data']['items']
+        self.assertEqual([(i['status'], i['status_label']) for i in items], [('submitted', 'Menunggu persetujuan')])
+        res = self._get('/api/v1/rooms/available', start='2026-12-02T09:30', end='2026-12-02T10:30')
+        self.assertIn('API-B', {r['code'] for r in res.json()['data']['items']})
