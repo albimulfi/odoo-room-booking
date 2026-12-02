@@ -22,4 +22,5 @@ from . import test_buffer
 from . import test_monthly_limit
 from . import test_competing_requests
 from . import test_class_schedule
+from . import test_class_schedule_blocking
 
