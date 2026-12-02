@@ -55,8 +55,10 @@
       const top = Math.max(from, gridStart);
       const bottom = Math.min(to, gridEnd);
       if (bottom > top) {
-        blocks.push({ top: top, bottom: bottom, from: from, to: to, status: slot.status, label: slot.status_label });
-      }
+        blocks.push({
+          top: top, bottom: bottom, from: from, to: to, status: slot.status,
+          label: slot.title ? slot.status_label + ': ' + slot.title : slot.status_label,
+        });      }
     });
     return mergePending(blocks);
   }
@@ -117,7 +119,7 @@
     root.addEventListener('click', function (event) {
       const col = event.target.closest('.wk-col');
       // Hanya blok Terisi yang tidak bisa diklik; pengajuan menunggu tidak mengunci slot.
-      if (!col || event.target.closest('.wk-block--approved') || col.classList.contains('wk-col--past')) { return; }
+      if (!col || event.target.closest('.wk-block--approved, .wk-block--class') || col.classList.contains('wk-col--past')) { return; }
       const hour = openHour + Math.floor((event.clientY - col.getBoundingClientRect().top) / HOUR_PX);
       if (hour < openHour || hour >= closeHour) { return; }
       const day = col.dataset.day;
@@ -160,6 +162,7 @@
       '<div class="wk-scroll" id="wk-root">' + gridHtml(room, slots, week) + '</div>' +
       '<p class="wk-legend">' +
       '<span><i class="wk-swatch wk-swatch--approved"></i>Terisi (sudah disetujui)</span>' +
+      '<span><i class="wk-swatch wk-swatch--class"></i>Jadwal kuliah</span>' +
       '<span><i class="wk-swatch wk-swatch--submitted"></i>Menunggu persetujuan (belum mengunci, jam ini masih bisa diajukan)</span>' +
       '<span>Klik kotak kosong atau blok menunggu untuk membuat booking pada jam itu.</span></p>');
     bindGrid(document.getElementById('wk-root'), room, openHour, closeHour);

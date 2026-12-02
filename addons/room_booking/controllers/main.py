@@ -166,16 +166,27 @@ class RoomBookingApi(http.Controller):
             ('end_datetime', '>', date_from),
         ], order='start_datetime')
         labels = {'approved': 'Terisi', 'submitted': 'Menunggu persetujuan'}
+        items = [{
+            'start': format_datetime(slot.start_datetime),
+            'end': format_datetime(slot.end_datetime),
+            'status': slot.state,
+            'status_label': labels.get(slot.state),
+        } for slot in slots]
+        # Jadwal kuliah rutin tampil sebagai blok terpisah ('class'), bukan booking.
+        for occurrence in request.env['room.class.schedule']._occurrences(room.ids, date_from, date_to):
+            items.append({
+                'start': format_datetime(occurrence['start']),
+                'end': format_datetime(occurrence['end']),
+                'status': 'class',
+                'status_label': 'Jadwal kuliah',
+                'title': occurrence['schedule'].name,
+            })
+        items.sort(key=lambda item: item['start'])
         return json_ok({
             'room_id': room.id,
             'date_from': format_datetime(date_from),
             'date_to': format_datetime(date_to),
-            'items': [{
-                'start': format_datetime(slot.start_datetime),
-                'end': format_datetime(slot.end_datetime),
-                'status': slot.state,
-                'status_label': labels.get(slot.state),
-            } for slot in slots],
+            'items': items,
         })
 
     @http.route(API_PREFIX + '/meta', type='http', auth='public', methods=['GET'], csrf=False)

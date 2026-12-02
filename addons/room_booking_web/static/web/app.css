@@ -168,6 +168,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   color: #fff; background: var(--primary);
 }
 .wk-block--approved { z-index: 2; }
+.wk-block--class { z-index: 2; background: #5b6b7b; }
 .wk-block--submitted {
   z-index: 1; cursor: pointer; color: #5a3d00; border: 1px dashed var(--accent);
   background: repeating-linear-gradient(45deg, #f6d9a3 0 6px, #fbe8c4 6px 12px);
@@ -177,5 +178,6 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .wk-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; font-size: 14px; color: var(--muted); }
 .wk-swatch { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; background: var(--primary); }
 .wk-swatch--submitted { border: 1px solid var(--accent); background: #f6d9a3; }
+.wk-swatch--class { background: #5b6b7b; }
 /* Catatan di atas formulir (mis. booking ulang) */
 .notice { margin: 8px 0 14px; padding: 8px 12px; border-radius: 8px; background: #e6f1ef; color: var(--text); font-size: 14px; }

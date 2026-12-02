@@ -91,3 +91,24 @@ class RoomClassSchedule(models.Model):
             ])
             day += timedelta(days=1)
         return found
+
+    @api.model
+    def _occurrences(self, room_ids, start_dt, end_dt):
+        """Kejadian jadwal kuliah per tanggal yang bersinggungan dengan rentang start_dt-end_dt (UTC).
+        Hasil: list of {'schedule', 'start', 'end'} (UTC), terurut menurut waktu mulai."""
+        first = campus_time.to_local(self.env, start_dt).date()
+        last = campus_time.to_local(self.env, end_dt).date()
+        schedules = self.sudo().search([
+            ('room_id', 'in', room_ids), ('date_from', '<=', last), ('date_to', '>=', first)])
+        result = []
+        day = first
+        while day <= last:
+            midnight = campus_time.local_midnight_utc(self.env, day)
+            for schedule in schedules:
+                if schedule.weekday == str(day.weekday()) and schedule.date_from <= day <= schedule.date_to:
+                    start = midnight + timedelta(hours=schedule.start_time)
+                    end = midnight + timedelta(hours=schedule.end_time)
+                    if start < end_dt and end > start_dt:
+                        result.append({'schedule': schedule, 'start': start, 'end': end})
+            day += timedelta(days=1)
+        return sorted(result, key=lambda occurrence: occurrence['start'])
