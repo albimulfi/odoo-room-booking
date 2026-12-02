@@ -69,6 +69,7 @@ class RoomBooking(models.Model):
     attendee_ids = fields.One2many('room.booking.attendee', 'booking_id', string='Peserta Hadir')
     attendee_count = fields.Integer(string='Jumlah Peserta Hadir', compute='_compute_attendee_count')
     over_registered = fields.Boolean(string='Melebihi Jumlah Terdaftar', compute='_compute_attendee_count')
+    competing_count = fields.Integer(string='Pengajuan Bersaing', compute='_compute_competing_count')
     state = fields.Selection([
         ('draft', 'Draft'),
         ('submitted', 'Diajukan'),
@@ -185,6 +186,14 @@ class RoomBooking(models.Model):
         for rec in self:
             rec.attendee_count = len(rec.attendee_ids)
             rec.over_registered = rec.attendee_count > rec.attendees
+
+    @api.depends('state', 'room_id', 'start_datetime', 'end_datetime')
+    def _compute_competing_count(self):
+        for rec in self:
+            if rec.state == 'submitted' and isinstance(rec.id, int):
+                rec.competing_count = len(rec._competing_requests())
+            else:
+                rec.competing_count = 0
 
     # ------------------------------------------------------------------
     # Constraints (aturan bisnis)
@@ -434,6 +443,34 @@ class RoomBooking(models.Model):
                       "sehingga tidak bisa disetujui lagi. Silakan tolak, atau minta pemohon mengajukan ulang.") % {
                         'ref': rec.name, 'start': rec._fmt_dt(rec.start_datetime), 'm': grace})
 
+    def _competing_requests(self):
+        """Pengajuan lain (masih Diajukan) yang bersaing untuk slot ini: ruangan sama, bentrok atau lebih
+        dekat dari jeda persiapan. sudo() agar milik pemohon lain tetap terhitung."""
+        self.ensure_one()
+        if not (self.room_id and self.start_datetime and self.end_datetime):
+            return self.browse()
+        gap = timedelta(minutes=self._get_buffer_minutes())
+        return self.sudo().search([
+            ('id', '!=', self.id),
+            ('room_id', '=', self.room_id.id),
+            ('state', '=', 'submitted'),
+            ('start_datetime', '<', self.end_datetime + gap),
+            ('end_datetime', '>', self.start_datetime - gap),
+        ])
+
+    def _auto_reject_competing(self, winner):
+        """Tolak otomatis pengajuan yang kalah bersaing karena `winner` baru saja disetujui. Wewenang
+        sudah diperiksa saat menyetujui, jadi tidak diperiksa lagi di sini."""
+        self._workflow_write({
+            'state': 'rejected', 'approver_id': self.env.user.id,
+            'reject_reason': _("Slot sudah disetujui untuk kegiatan lain. "
+                               "Silakan ajukan waktu atau ruangan lain.")})
+        for rec in self:
+            rec.message_post(body=plaintext2html(
+                _("Ditolak otomatis karena %s disetujui untuk slot yang bersaing.") % winner.name))
+        self._close_approval_activities()
+        self._notify_requester()
+
     def action_submit(self):
         self._check_state(('draft',), _("Hanya booking berstatus Draft yang dapat diajukan."))
         now = fields.Datetime.now()
@@ -459,9 +496,16 @@ class RoomBooking(models.Model):
         self._check_can_approve()
         self._check_state(('submitted',), _("Hanya booking berstatus Diajukan yang dapat disetujui."))
         self._check_not_too_late()
-        self._workflow_write({'state': 'approved', 'approver_id': self.env.user.id, 'reject_reason': False})
-        self._close_approval_activities()
-        self._notify_requester()
+        approved = self.browse()
+        for rec in self:
+            if rec.state != 'submitted':  # sudah ikut ditolak otomatis oleh booking lain dalam satu proses
+                continue
+            competitors = rec._competing_requests()
+            rec._workflow_write({'state': 'approved', 'approver_id': self.env.user.id, 'reject_reason': False})
+            competitors._auto_reject_competing(rec)
+            approved |= rec
+        approved._close_approval_activities()
+        approved._notify_requester()
 
     def action_reject(self):
         """Buka wizard untuk mengisi alasan penolakan."""

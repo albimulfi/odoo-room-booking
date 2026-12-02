@@ -54,6 +54,13 @@
                     <div class="oe_title">
                         <h1><field name="name"/></h1>
                     </div>
+                    <div class="alert alert-warning" role="alert"
+                         groups="room_booking.group_room_booking_approver"
+                         invisible="state != 'submitted' or competing_count == 0">
+                        Ada <field name="competing_count" class="oe_inline"/> pengajuan lain yang bersaing untuk
+                        slot ini. Jika Anda menyetujui booking ini, pengajuan tersebut akan otomatis ditolak dan
+                        pemohonnya diberi tahu lewat email.
+                    </div>
                     <group>
                         <group>
                             <field name="can_approve" invisible="1"/>
