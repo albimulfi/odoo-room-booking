@@ -39,4 +39,25 @@ Jadwal mingguan di web (`#/rooms/<id>/schedule`) menampilkan jadwal kuliah sebag
 API `GET /rooms/<id>/slots` memuatnya sebagai item berstatus `class`. Kalender "Ketersediaan Ruangan" di
 backend hanya menampilkan booking.
 
-Impor CSV dan laporan ditambahkan pada langkah berikutnya.
+## Impor CSV
+Menu **Konfigurasi > Impor Jadwal Kuliah** (hanya Admin Fasilitas). Contoh file ada di
+`addons/room_booking/static/description/contoh_jadwal_kuliah.csv` dan bisa diunduh dari layar impor.
+
+| Kolom | Isi |
+|---|---|
+| `ruangan` | Kode ruangan (disarankan) atau nama persis. Nama yang dipakai dua ruangan ditolak |
+| `hari` | Senin sampai Minggu (tidak peka huruf besar-kecil; Jum'at, Jumat, dan Ahad juga dikenali) |
+| `mulai`, `selesai` | `07:30`, `7:30`, atau `07.30` |
+| `keterangan` | Mata kuliah atau kelas |
+| `tanggal_mulai`, `tanggal_selesai` | `2026-09-01` (disarankan), `01/09/2026`, atau `01-09-2026` |
+| `semester` | Opsional |
+
+- Pemisah koma atau titik koma, penyandian UTF-8 (dengan atau tanpa BOM). Baris pertama adalah header.
+- Semua atau tidak sama sekali: bila ada satu baris yang salah, tidak ada jadwal yang tersimpan, dan pesan
+  kesalahan menyebut nomor barisnya (header = baris 1).
+- Aturan data tetap berlaku: jadwal yang bertumpuk, dengan data yang ada atau di dalam file yang sama, ditolak.
+  Mengunggah file yang sama dua kali ditolak karena bertumpuk dengan data pertama.
+- Untuk mengubah jadwal yang sudah masuk, edit di Konfigurasi > Jadwal Kuliah atau arsipkan, lalu impor ulang.
+- Batas 1 MB dan 2000 baris per berkas.
+
+Laporan ditambahkan pada langkah berikutnya.
