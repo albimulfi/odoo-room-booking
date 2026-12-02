@@ -9,7 +9,7 @@
 ## Alur
 1. Pemohon mencari ruangan kosong sesuai waktu, jumlah peserta, dan fasilitas.
 2. Pemohon membuat booking: kategori keperluan, nama kegiatan, organisasi (jika ada), dan jumlah peserta.
-3. Saat diajukan, sistem memeriksa aturan otomatis: bentrok, kapasitas, jam operasional, dan riwayat tidak hadir.
+3. Saat diajukan, sistem memeriksa aturan otomatis: bentrok dengan booking yang sudah Disetujui, kapasitas, jam operasional, dan riwayat tidak hadir. Pengajuan yang masih menunggu tidak mengunci slot, jadi beberapa pemohon boleh mengajukan slot yang sama dan approver memilih salah satunya. Slot terkunci saat booking disetujui.
 4. Pengelola ruangan menerima tugas, lalu menyetujui atau menolak (dengan alasan). Ruangan tanpa pengelola dapat diproses Approver mana pun.
 5. Hari-H, pemohon check-in. Jika 15 menit setelah mulai tidak check-in, status menjadi Tidak Hadir dan slot dilepas.
 6. Kehadiran peserta dicatat.

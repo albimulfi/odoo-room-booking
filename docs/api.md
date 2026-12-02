@@ -40,7 +40,7 @@ milik sendiri.
 | 403 | `forbidden` | Tidak punya hak akses |
 | 404 | `not_found` | Data tidak ada (atau bukan milik pengguna) |
 | 409 | `duplicate` | Data kembar (mis. NIM yang sama pada satu booking) |
-| 409 | `slot_conflict` | Dua pengajuan berebut slot yang sama pada saat bersamaan (ditolak oleh constraint database) |
+| 409 | `slot_conflict` | Dua persetujuan untuk slot yang sama terjadi bersamaan (ditolak oleh constraint database) |
 | 415 | `unsupported_media_type` | Content-Type bukan application/json |
 | 500 | `server_error` | Kesalahan tak terduga (detail ada di log server) |
 
@@ -74,6 +74,7 @@ dan `facilities` untuk mengisi formulir.
 | GET | `/rooms/available` | Wajib `start`, `end`. Opsional `attendees`, `room_type`, `facility_ids`. Hanya ruangan kosong dan buka pada rentang itu. |
 | GET | `/rooms/<id>/slots` | Slot terisi tanpa data pemesan. `date_from`, `date_to` (bawaan 7 hari, maks 62 hari) |
 
+hanya booking Disetujui yang membuat ruangan dianggap terisi
 ## Booking
 
 | Metode | Path | Keterangan |
