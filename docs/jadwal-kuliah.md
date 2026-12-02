@@ -60,4 +60,6 @@ Menu **Konfigurasi > Impor Jadwal Kuliah** (hanya Admin Fasilitas). Contoh file 
 - Untuk mengubah jadwal yang sudah masuk, edit di Konfigurasi > Jadwal Kuliah atau arsipkan, lalu impor ulang.
 - Batas 1 MB dan 2000 baris per berkas.
 
-Laporan ditambahkan pada langkah berikutnya.
+## Dashboard dan laporan
+Jam kuliah tampil sebagai angka tersendiri di Kondisi Hari Ini, dashboard, dan laporan bulanan PDF, terpisah
+dari booking kegiatan (lihat [dashboard.md](dashboard.md)).

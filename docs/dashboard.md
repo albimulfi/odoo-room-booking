@@ -55,3 +55,13 @@ lalu jalankan test lengkap.
 > **Catatan:** jalankan test dengan `--http-port=8099`. Jika server dev sedang berjalan di port 8083,
 > request HTTP dari test bisa dijawab server itu (database lain), sehingga test login API gagal
 > dengan `401 invalid_credentials`.
+
+
+## Jam kuliah rutin
+Jadwal kuliah (Konfigurasi > Jadwal Kuliah) dihitung terpisah dari booking kegiatan dan tidak masuk ke
+total booking, jam terpakai, maupun okupansi booking.
+- **Okupansi kuliah hari ini** = jam kuliah hari ini dibagi jumlah jam buka semua ruangan aktif (penyebut
+  yang sama dengan Okupansi hari ini).
+- **Jam kuliah rutin** pada kartu periode = total jam kuliah dalam periode terpilih. Untuk bulan berjalan,
+  dihitung sampai akhir hari ini.
+- Laporan bulanan PDF memuat baris "Jam kuliah rutin (terpisah dari booking)" di ringkasan.
