@@ -1,5 +1,8 @@
+from datetime import timedelta
+
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
+from ..tools import campus_time
 
 WEEKDAYS = [
     ('0', 'Senin'), ('1', 'Selasa'), ('2', 'Rabu'), ('3', 'Kamis'),
@@ -64,3 +67,27 @@ class RoomClassSchedule(models.Model):
                     _("Jadwal bertumpuk dengan '%(other)s' di %(room)s pada hari yang sama (%(s)s - %(e)s).") % {
                         'other': clash.name, 'room': rec.room_id.name,
                         's': hhmm(clash.start_time), 'e': hhmm(clash.end_time)})
+
+    @api.model
+    def _find_conflicts(self, room_ids, start_dt, end_dt):
+        """Jadwal kuliah aktif yang bersinggungan dengan rentang start_dt-end_dt (UTC) pada ruangan-ruangan
+        tersebut. Hari dan jam dibaca di zona waktu kampus. Jeda persiapan tidak berlaku di sini."""
+        local_start = campus_time.to_local(self.env, start_dt)
+        local_end = campus_time.to_local(self.env, end_dt)
+        found = self.browse()
+        day = local_start.date()
+        for _step in range(8):   # booking selalu satu hari; batas ini menjaga pencarian tetap murah
+            if day > local_end.date():
+                break
+            from_hour = local_start.hour + local_start.minute / 60.0 if day == local_start.date() else 0.0
+            to_hour = local_end.hour + local_end.minute / 60.0 if day == local_end.date() else 24.0
+            found |= self.sudo().search([
+                ('room_id', 'in', room_ids),
+                ('weekday', '=', str(day.weekday())),
+                ('date_from', '<=', day),
+                ('date_to', '>=', day),
+                ('start_time', '<', to_hour),
+                ('end_time', '>', from_hour),
+            ])
+            day += timedelta(days=1)
+        return found

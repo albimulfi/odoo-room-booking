@@ -7,6 +7,7 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import plaintext2html
 from ..tools import campus_time
 from .res_users import CAMPUS_ROLES
+from .room_class_schedule import WEEKDAYS, hhmm
 _logger = logging.getLogger(__name__)
 
 # Status yang diperiksa bentroknya saat disimpan (pengajuan dan persetujuan).
@@ -256,6 +257,22 @@ class RoomBooking(models.Model):
                   "terlalu dekat dengan %(ref)s (%(start)s - %(end)s). Silakan geser waktunya.") % {
                     'room': rec.room_id.name, 'm': self._get_buffer_minutes(), 'ref': near.name,
                     'start': rec._fmt_dt(near.start_datetime), 'end': rec._fmt_dt(near.end_datetime)})
+
+    @api.constrains('room_id', 'start_datetime', 'end_datetime', 'state')
+    def _check_class_schedule(self):
+        """Ruangan yang dipakai kuliah tidak bisa diajukan atau disetujui untuk kegiatan lain."""
+        for rec in self:
+            if rec.state not in ACTIVE_STATES or not (rec.room_id and rec.start_datetime and rec.end_datetime):
+                continue
+            clash = self.env['room.class.schedule']._find_conflicts(
+                rec.room_id.ids, rec.start_datetime, rec.end_datetime)[:1]
+            if clash:
+                raise ValidationError(
+                    _("%(room)s dipakai untuk kuliah '%(class)s' pada hari %(day)s pukul %(s)s - %(e)s. "
+                      "Silakan pilih waktu lain.") % {
+                        'room': rec.room_id.name, 'class': clash.name,
+                        'day': dict(WEEKDAYS)[clash.weekday],
+                        's': hhmm(clash.start_time), 'e': hhmm(clash.end_time)})
 
     def _check_no_show_limit(self):
         """Pemohon yang terlalu sering tidak hadir tidak boleh mengajukan booking baru."""

@@ -31,11 +31,13 @@ class RoomAvailabilityWizard(models.TransientModel):
             for tag in wiz.facility_tag_ids:
                 domain.append(('facility_tag_ids', 'in', tag.id))
             rooms = Room.search(domain)
-            # 2) Buang ruangan yang bentrok atau terlalu dekat dengan booking Disetujui
-            #    (sudo: booking milik user lain tetap terhitung)
+            # 2) Buang ruangan yang bentrok dengan booking Disetujui (termasuk jeda persiapan) atau yang
+            #    sedang dipakai kuliah (sudo: booking milik user lain tetap terhitung)
             busy = self.env['room.booking']._find_locking_conflicts(
                 rooms.ids, wiz.start_datetime, wiz.end_datetime).room_id
-            rooms -= busy
+            in_class = self.env['room.class.schedule']._find_conflicts(
+                rooms.ids, wiz.start_datetime, wiz.end_datetime).room_id
+            rooms -= busy | in_class
             # 3) Buang ruangan yang tutup pada jam tersebut
             wiz.available_room_ids = rooms.filtered(
                 lambda r: r._is_open_between(wiz.start_datetime, wiz.end_datetime))
