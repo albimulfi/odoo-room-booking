@@ -6,6 +6,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import plaintext2html
 from ..tools import campus_time
+from .res_users import CAMPUS_ROLES
 _logger = logging.getLogger(__name__)
 
 ACTIVE_STATES = ('submitted', 'approved')
@@ -14,7 +15,7 @@ DT_FORMAT = '%d/%m/%Y %H:%M'
 # Field yang hanya boleh diubah oleh method alur kerja (ajukan, setujui, tolak, check-in, dst.).
 WORKFLOW_FIELDS = {
     'state', 'approver_id', 'reject_reason', 'check_in_datetime',
-    'submitted_datetime', 'reminder_sent', 'checkin_token',
+    'submitted_datetime', 'reminder_sent', 'checkin_token', 'requester_role',
 }
 # Field inti yang terkunci setelah booking keluar dari Draft.
 LOCKED_AFTER_DRAFT = {'room_id', 'user_id', 'start_datetime', 'end_datetime', 'attendees'}
@@ -52,8 +53,10 @@ class RoomBooking(models.Model):
         PURPOSE_TYPES, string='Kategori Keperluan', required=True, default='other', tracking=True)
     organization_id = fields.Many2one(
         'room.organization', string='Organisasi / Unit', tracking=True, ondelete='restrict')
+    # Dicatat saat dibuat dan diambil ulang saat diajukan; sesudah itu tidak ikut berubah bila akun
+    # pemohon berganti jenis (mis. mahasiswa lulus jadi staf), supaya laporan lama tidak bergeser.
     requester_role = fields.Selection(
-        related='user_id.room_campus_role', string='Jenis Pemohon', store=True)
+        CAMPUS_ROLES, string='Jenis Pemohon', readonly=True, copy=False)
     requester_number = fields.Char(
         related='user_id.room_campus_number', string='NIM / NIP',
         groups='room_booking.group_room_booking_approver')
@@ -238,6 +241,10 @@ class RoomBooking(models.Model):
         for vals in vals_list:
             if vals.get('name', 'New') == 'New':
                 vals['name'] = self.env['ir.sequence'].next_by_code('room.booking') or 'New'
+
+            if not (self.env.su and 'requester_role' in vals):  # selain superuser, nilai dari klien tidak dipercaya
+                owner = self.env['res.users'].sudo().browse(vals.get('user_id') or self.env.uid)
+                vals['requester_role'] = owner.room_campus_role or False
         return super().create(vals_list)
 
     def write(self, vals):
@@ -351,6 +358,18 @@ class RoomBooking(models.Model):
             if rec.state not in allowed:
                 raise UserError(message)
 
+    def _check_not_too_late(self):
+        """Booking yang sudah melewati toleransi mulai langsung dijadikan Tidak Hadir oleh cron dan ikut
+        dihitung sebagai pelanggaran pemohon, jadi jangan disetujui lagi (cukup ditolak)."""
+        grace = self._get_param_int('noshow_grace_minutes', 15)
+        now = fields.Datetime.now()
+        for rec in self:
+            if now > rec.start_datetime + timedelta(minutes=grace):
+                raise ValidationError(
+                    _("Booking %(ref)s sudah melewati waktu mulainya (%(start)s) lebih dari %(m)s menit, "
+                      "sehingga tidak bisa disetujui lagi. Silakan tolak, atau minta pemohon mengajukan ulang.") % {
+                        'ref': rec.name, 'start': rec._fmt_dt(rec.start_datetime), 'm': grace})
+
     def action_submit(self):
         self._check_state(('draft',), _("Hanya booking berstatus Draft yang dapat diajukan."))
         now = fields.Datetime.now()
@@ -365,12 +384,16 @@ class RoomBooking(models.Model):
                     _("%s belum memiliki penanggung jawab, sehingga booking belum dapat diajukan. "
                       "Hubungi Admin Fasilitas.") % rec.room_id.name)
             rec._check_no_show_limit()
-        self._workflow_write({'state': 'submitted', 'submitted_datetime': now, 'reminder_sent': False})
+        for rec in self:
+            rec._workflow_write({
+                'state': 'submitted', 'submitted_datetime': now, 'reminder_sent': False,
+                'requester_role': rec.user_id.sudo().room_campus_role or False})
         self._notify_approvers()
 
     def action_approve(self):
         self._check_can_approve()
         self._check_state(('submitted',), _("Hanya booking berstatus Diajukan yang dapat disetujui."))
+        self._check_not_too_late()
         self._workflow_write({'state': 'approved', 'approver_id': self.env.user.id, 'reject_reason': False})
         self._close_approval_activities()
         self._notify_requester()
