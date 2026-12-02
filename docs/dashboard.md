@@ -25,18 +25,18 @@ get_data ikut mengirim period.date_from dan period.date_to untuk tombol laporan.
 
 **Periode** (berdasarkan tanggal mulai booking)
 
-| Kartu / panel | Definisi |
-|---|---|
-| Total booking | Semua booking selain Draft |
-| Tingkat kehadiran | Selesai dibagi (Selesai + Tidak hadir); "-" bila belum ada yang berlangsung |
-| Tidak hadir | Jumlah booking berstatus Tidak hadir |
-| Keterisian kapasitas | Rata-rata peserta dibagi kapasitas ruangan, untuk booking Disetujui dan Selesai. Booking Selesai memakai jumlah peserta yang tercatat hadir bila ada, selain itu memakai jumlah terdaftar |
-| Ruangan paling sering dipakai | Lima ruangan teratas menurut jam terpakai (Disetujui dan Selesai) |
-| Status booking | Jumlah booking per status |
-| Antrean persetujuan | Lima booking Diajukan dengan jadwal paling dekat |
-| Pemakaian per jenis pemohon	 | Jam dan jumlah booking Disetujui dan Selesai menurut Jenis Pengguna Kampus pemohon (Mahasiswa, Dosen, Staf; "Lainnya" bila belum diisi) |
-| Organisasi / unit paling aktif	 | Lima organisasi atau unit teratas menurut jam terpakai (Disetujui dan Selesai); booking tanpa organisasi tidak ikut |
-| Tombol Laporan bulanan (PDF) | Membuka wizard laporan dengan periode yang sedang dipilih; untuk "Bulan ini" sampai hari ini |
+| Kartu / panel | Definisi                                                                                                                                                                                                                                                            |
+|---|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Total booking | Semua booking selain Draft                                                                                                                                                                                                                                          |
+| Tingkat kehadiran | Selesai dibagi (Selesai + Tidak hadir); "-" bila belum ada yang berlangsung                                                                                                                                                                                         |
+| Tidak hadir | Jumlah booking berstatus Tidak hadir                                                                                                                                                                                                                                |
+| Keterisian kapasitas | Rata-rata peserta dibagi kapasitas ruangan, untuk booking Disetujui dan Selesai. Booking Selesai memakai jumlah peserta yang tercatat hadir bila ada, selain itu memakai jumlah terdaftar                                                                           |
+| Ruangan paling sering dipakai | Lima ruangan teratas menurut jam terpakai (Disetujui dan Selesai)                                                                                                                                                                                                   |
+| Status booking | Jumlah booking per status                                                                                                                                                                                                                                           |
+| Antrean persetujuan | Lima booking Diajukan dengan jadwal paling dekat                                                                                                                                                                                                                    |
+| Pemakaian per jenis pemohon	 | Jam dan jumlah booking Disetujui dan Selesai menurut Jenis Pengguna Kampus pemohon (Mahasiswa, Dosen, Staf; "Lainnya" bila belum diisi) dan Jenis pemohon dicatat saat booking diajukan, jadi laporan lama tidak berubah bila akun pemohon kemudian berganti jenis. |
+| Organisasi / unit paling aktif	 | Lima organisasi atau unit teratas menurut jam terpakai (Disetujui dan Selesai); booking tanpa organisasi tidak ikut                                                                                                                                                 |
+| Tombol Laporan bulanan (PDF) | Membuka wizard laporan dengan periode yang sedang dipilih; untuk "Bulan ini" sampai hari ini                                                                                                                                                                        |
 
 ## Pengujian
 

@@ -15,8 +15,6 @@
 6. Kehadiran peserta dicatat.
 7. Seluruh data masuk laporan.
 
-## Belum diputuskan
-Apakah jadwal kuliah reguler juga memakai ruangan yang sama. Jika ya, diperlukan fitur menutup ruangan pada jam kuliah.
-
 ## Aturan 
-Ruangan tanpa penanggung jawab tidak bisa diajukan, hanya penanggung jawab ruangan atau Admin Fasilitas yang memproses, dan memproses booking milik sendiri hanya boleh Admin Fasilitas.
+1. Ruangan tanpa penanggung jawab tidak bisa diajukan, hanya penanggung jawab ruangan atau Admin Fasilitas yang memproses, dan memproses booking milik sendiri hanya boleh Admin Fasilitas.
+2. Booking yang sudah melewati batas toleransi mulai (parameter noshow_grace_minutes, bawaan 15 menit) tidak bisa disetujui lagi, hanya bisa ditolak
