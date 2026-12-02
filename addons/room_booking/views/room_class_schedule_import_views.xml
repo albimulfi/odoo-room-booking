@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="room_class_schedule_import_view_form" model="ir.ui.view">
+        <field name="name">room.class.schedule.import.form</field>
+        <field name="model">room.class.schedule.import</field>
+        <field name="arch" type="xml">
+            <form string="Impor Jadwal Kuliah">
+                <div class="alert alert-info" role="alert">
+                    <p>Unggah file CSV dengan kolom <code>ruangan</code> (kode atau nama persis), <code>hari</code>,
+                       <code>mulai</code>, <code>selesai</code> (jam seperti 07:30), <code>keterangan</code>,
+                       <code>tanggal_mulai</code>, <code>tanggal_selesai</code> (seperti 2026-09-01), dan
+                       <code>semester</code> (opsional).</p>
+                    <p>Bila ada satu baris yang salah, tidak ada jadwal yang tersimpan.
+                       <a href="/room_booking/static/description/contoh_jadwal_kuliah.csv"
+                          download="contoh_jadwal_kuliah.csv">Unduh contoh file</a></p>
+                </div>
+                <group>
+                    <field name="filename" invisible="1"/>
+                    <field name="file" filename="filename"/>
+                </group>
+                <footer>
+                    <button name="action_import" string="Impor" type="object" class="btn-primary"/>
+                    <button string="Batal" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="room_class_schedule_import_action" model="ir.actions.act_window">
+        <field name="name">Impor Jadwal Kuliah</field>
+        <field name="res_model">room.class.schedule.import</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

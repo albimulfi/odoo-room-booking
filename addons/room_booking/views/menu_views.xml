@@ -48,6 +48,9 @@
     <menuitem id="menu_room_booking_class_schedule" name="Jadwal Kuliah" parent="menu_room_booking_config"
               action="room_class_schedule_action" sequence="5"/>
 
+    <menuitem id="menu_room_booking_class_schedule_import" name="Impor Jadwal Kuliah" parent="menu_room_booking_config"
+              action="room_class_schedule_import_action" sequence="6"/>
+
     <!-- Aplikasi Diskusi bawaan Odoo tidak dipakai pengguna biasa; hanya tampil untuk Approver ke atas. -->
     <record id="mail.menu_root_discuss" model="ir.ui.menu">
         <field name="groups_id" eval="[(5, 0, 0), (4, ref('room_booking.group_room_booking_approver'))]"/>
