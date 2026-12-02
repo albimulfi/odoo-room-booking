@@ -167,8 +167,9 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   padding: 3px 6px; border-radius: 6px; font-size: 12px; line-height: 1.3;
   color: #fff; background: var(--primary);
 }
+.wk-block--approved { z-index: 2; }
 .wk-block--submitted {
-  color: #5a3d00; border: 1px solid var(--accent);
+  z-index: 1; cursor: pointer; color: #5a3d00; border: 1px dashed var(--accent);
   background: repeating-linear-gradient(45deg, #f6d9a3 0 6px, #fbe8c4 6px 12px);
 }
 .wk-now { position: absolute; left: 0; right: 0; height: 2px; background: var(--accent); pointer-events: none; }

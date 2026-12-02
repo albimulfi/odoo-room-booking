@@ -18,6 +18,29 @@
     return Number(iso16.slice(11, 13)) * 60 + Number(iso16.slice(14, 16));
   }
 
+    // Pengajuan yang menunggu tidak mengunci slot, jadi beberapa boleh saling tumpang tindih.
+  // Gabungkan yang tumpang tindih jadi satu blok berisi jumlahnya supaya tidak saling menutupi.
+  function mergePending(blocks) {
+    const booked = blocks.filter(function (block) { return block.status !== 'submitted'; });
+    const pending = blocks.filter(function (block) { return block.status === 'submitted'; })
+      .sort(function (a, b) { return a.top - b.top; });
+    const merged = [];
+    pending.forEach(function (block) {
+      const last = merged[merged.length - 1];
+      if (last && block.top < last.bottom) {
+        last.bottom = Math.max(last.bottom, block.bottom);
+        last.to = Math.max(last.to, block.to);
+        last.count += 1;
+      } else {
+        merged.push(Object.assign({}, block, { count: 1 }));
+      }
+    });
+    merged.forEach(function (block) {
+      if (block.count > 1) { block.label = block.count + ' pengajuan menunggu'; }
+    });
+    return booked.concat(merged);
+  }
+
   // Potong booking yang melewati tengah malam menjadi bagian per hari.
   function blocksForDay(slots, day, gridStart, gridEnd) {
     const dayStart = day + 'T00:00';
@@ -35,7 +58,7 @@
         blocks.push({ top: top, bottom: bottom, from: from, to: to, status: slot.status, label: slot.status_label });
       }
     });
-    return blocks;
+    return mergePending(blocks);
   }
 
   function clock(minutes) { return pad(Math.floor(minutes / 60) % 24) + ':' + pad(minutes % 60); }
@@ -93,7 +116,8 @@
   function bindGrid(root, room, openHour, closeHour) {
     root.addEventListener('click', function (event) {
       const col = event.target.closest('.wk-col');
-      if (!col || event.target.closest('.wk-block') || col.classList.contains('wk-col--past')) { return; }
+      // Hanya blok Terisi yang tidak bisa diklik; pengajuan menunggu tidak mengunci slot.
+      if (!col || event.target.closest('.wk-block--approved') || col.classList.contains('wk-col--past')) { return; }
       const hour = openHour + Math.floor((event.clientY - col.getBoundingClientRect().top) / HOUR_PX);
       if (hour < openHour || hour >= closeHour) { return; }
       const day = col.dataset.day;
@@ -135,9 +159,9 @@
       '<span class="wk-range">' + esc(RB.dateLabel(week)) + ' – ' + esc(RB.dateLabel(weekEnd)) + '</span></div></section>' +
       '<div class="wk-scroll" id="wk-root">' + gridHtml(room, slots, week) + '</div>' +
       '<p class="wk-legend">' +
-      '<span><i class="wk-swatch wk-swatch--approved"></i>Terisi</span>' +
-      '<span><i class="wk-swatch wk-swatch--submitted"></i>Menunggu persetujuan</span>' +
-      '<span>Klik kotak kosong untuk membuat booking pada jam itu.</span></p>');
+      '<span><i class="wk-swatch wk-swatch--approved"></i>Terisi (sudah disetujui)</span>' +
+      '<span><i class="wk-swatch wk-swatch--submitted"></i>Menunggu persetujuan (belum mengunci, jam ini masih bisa diajukan)</span>' +
+      '<span>Klik kotak kosong atau blok menunggu untuk membuat booking pada jam itu.</span></p>');
     bindGrid(document.getElementById('wk-root'), room, openHour, closeHour);
   }
 
