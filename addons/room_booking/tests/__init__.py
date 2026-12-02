@@ -16,4 +16,5 @@ from . import test_campus_time
 from . import test_timezone_consistency
 from . import test_manifest_files
 from . import test_privacy
+from . import test_workflow_rules
 
