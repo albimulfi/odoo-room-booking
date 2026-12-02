@@ -27,6 +27,9 @@ Odoo 17.0 (Community), PostgreSQL (dengan ekstensi `btree_gist`, dipasang otomat
    python odoo-bin -c odoo.conf -d NAMA_DB -i room_booking
 ```
 
+Data contoh untuk demo ada di modul terpisah `room_booking_demo` (lihat [docs/demo.md](docs/demo.md)).
+**Jangan dipasang di produksi.**
+
 ## API
 
 Dokumentasi lengkap ada di [docs/api.md](docs/api.md).
