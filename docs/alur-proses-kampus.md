@@ -18,3 +18,4 @@
 ## Aturan 
 1. Ruangan tanpa penanggung jawab tidak bisa diajukan, hanya penanggung jawab ruangan atau Admin Fasilitas yang memproses, dan memproses booking milik sendiri hanya boleh Admin Fasilitas.
 2. Booking yang sudah melewati batas toleransi mulai (parameter noshow_grace_minutes, bawaan 15 menit) tidak bisa disetujui lagi, hanya bisa ditolak
+3. N. Antar booking di ruangan yang sama dapat diberi jeda persiapan (parameter `room_booking.buffer_minutes`, bawaan 0 menit). Pengajuan yang jaraknya kurang dari jeda dengan booking Disetujui ditolak, di sisi sebelum maupun sesudah. Jeda hanya dijaga oleh pemeriksaan aplikasi, sedangkan constraint database hanya mencegah bentrok persis.
