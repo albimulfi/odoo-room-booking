@@ -3,10 +3,13 @@ from datetime import datetime, time, timedelta
 
 import pytz
 
-from odoo import api, fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError
 
 TZ = pytz.timezone('Asia/Jakarta')
-PASSWORD = 'Demo#12345'
+PASSWORD = 'Demo#12345'               # bawaan khusus database demo; bisa diganti lewat parameter sistem
+ALLOW_PARAM = 'room_booking_demo.allow'
+PASSWORD_PARAM = 'room_booking_demo.password'
 SEED = 2026
 PAST_DAYS = 45
 FUTURE_DAYS = 10
@@ -85,10 +88,32 @@ class RoomBookingDemo(models.AbstractModel):
     _description = 'Pemuat Data Demo Reservasi Ruangan'
 
     @api.model
+    def _db_has_demo_data(self):
+        """True bila database ini dibuat dengan data demo Odoo (jadi bukan database produksi)."""
+        return bool(self.env['ir.module.module'].sudo().search([('name', '=', 'base')], limit=1).demo)
+
+    @api.model
+    def _check_allowed(self):
+        """Modul ini membuat akun contoh (termasuk Approver) dengan password yang sama, jadi tidak boleh
+        ada di database produksi."""
+        opt_in = (self.env['ir.config_parameter'].sudo().get_param(ALLOW_PARAM) or '').strip().lower()
+        if opt_in not in ('1', 'true', 'yes') and not self._db_has_demo_data():
+            raise UserError(_(
+                "Modul data demo menolak dipasang: modul ini membuat akun contoh (termasuk Approver) dengan "
+                "password yang sama, jadi tidak boleh ada di database produksi. Pasang hanya di database yang "
+                "dibuat dengan data demo, atau isi parameter sistem 'room_booking_demo.allow' dengan 1 bila "
+                "Anda yakin ini database demo."))
+
+    @api.model
+    def _password(self):
+        return self.env['ir.config_parameter'].sudo().get_param(PASSWORD_PARAM) or PASSWORD
+
+    @api.model
     def load(self):
         """Muat data demo. Mengembalikan False bila data demo sudah pernah dimuat."""
         if self.env['res.users'].sudo().search_count([('login', '=', _login('mhs1'))]):
             return False
+        self._check_allowed()
         self = self.with_context(
             tz='Asia/Jakarta', mail_notrack=True, no_reset_password=True,
             mail_create_nolog=True, mail_create_nosubscribe=True)
@@ -103,12 +128,13 @@ class RoomBookingDemo(models.AbstractModel):
     # ------------------------------------------------------------------
     def _create_people(self):
         Users = self.env['res.users']
+        password = self._password()
         user_group = self.env.ref('room_booking.group_room_booking_user')
         approver_group = self.env.ref('room_booking.group_room_booking_approver')
 
         def make(key, name, role, number, group):
             return Users.create({
-                'name': name, 'login': _login(key), 'email': _login(key), 'password': PASSWORD,
+                'name': name, 'login': _login(key), 'email': _login(key), 'password': password,
                 'room_campus_role': role, 'room_campus_number': number,
                 'groups_id': [(6, 0, [group.id])]})
 
