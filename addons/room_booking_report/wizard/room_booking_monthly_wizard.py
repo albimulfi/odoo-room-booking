@@ -95,6 +95,8 @@ class RoomBookingMonthlyWizard(models.TransientModel):
         done = by_state.get('done', 0)
         no_show = by_state.get('no_show', 0)
         used_hours = Report._read_group(used, [], ['hours:sum'])[0][0] or 0.0
+        class_hours = self.env['room.class.schedule']._hours_between(
+            self.env['room.room'].search([]).ids, start, end)
 
         # 2) Per ruangan
         attendance_by_room = {
@@ -155,6 +157,7 @@ class RoomBookingMonthlyWizard(models.TransientModel):
             'no_show': no_show,
             'attendance_rate': fmt_pct(done / (done + no_show)) if (done + no_show) else '-',
             'used_hours': fmt_num(used_hours),
+            'class_hours': fmt_num(class_hours),
             'rooms': rooms,
             'unused_rooms': unused_rooms,
             'organizations': organizations,

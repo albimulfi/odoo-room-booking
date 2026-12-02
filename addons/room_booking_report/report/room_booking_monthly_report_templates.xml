@@ -31,6 +31,7 @@
                             <tr><td>Tidak hadir</td><td class="text-end" t-out="d['no_show']"/></tr>
                             <tr><td><strong>Tingkat kehadiran</strong></td><td class="text-end"><strong t-out="d['attendance_rate']"/></td></tr>
                             <tr><td>Jam ruangan terpakai</td><td class="text-end"><span t-out="d['used_hours']"/> jam</td></tr>
+                            <tr><td>Jam kuliah rutin (terpisah dari booking)</td><td class="text-end"><span t-out="d['class_hours']"/> jam</td></tr>
                         </tbody>
                     </table>
                     </div>
@@ -115,6 +116,7 @@
                         <li><strong>Keterisian</strong> = rata-rata jumlah peserta terdaftar dibagi kapasitas ruangan, dari booking Disetujui dan Selesai.</li>
                         <li>Catatan kapasitas: di bawah <span t-out="d['low_threshold']"/> dianggap terlalu besar, di atas <span t-out="d['high_threshold']"/> dianggap hampir penuh. Ruangan dengan kurang dari <span t-out="d['min_sample']"/> booking ditandai "Data belum cukup".</li>
                         <li>Jam tersibuk dihitung dari booking Disetujui dan Selesai menurut waktu mulai.</li>
+                        <li><strong>Jam kuliah rutin</strong> berasal dari Jadwal Kuliah per ruangan dan tidak dihitung sebagai booking atau jam terpakai di atas.</li>
                     </ul>
                     <p class="text-muted small">
                         Dicetak oleh <span t-out="printed_by"/> pada <span t-out="printed_at"/>.

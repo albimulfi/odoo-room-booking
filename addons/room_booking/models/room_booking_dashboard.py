@@ -19,6 +19,8 @@ class RoomBookingDashboard(models.TransientModel):
     no_show_month = fields.Integer(string='Tidak Hadir Bulan Ini', compute='_compute_stats')
     attendance_rate_month = fields.Float(string='Tingkat Kehadiran Bulan Ini', compute='_compute_stats')
     occupancy_today = fields.Float(string='Okupansi Hari Ini', compute='_compute_stats')
+    class_hours_today = fields.Float(string='Jam Kuliah Hari Ini', compute='_compute_stats')
+    class_occupancy_today = fields.Float(string='Okupansi Kuliah Hari Ini', compute='_compute_stats')
 
     # ------------------------------------------------------------------
     # Batas waktu dan domain
@@ -58,7 +60,11 @@ class RoomBookingDashboard(models.TransientModel):
     @api.depends_context('uid')
     def _compute_stats(self):
         Booking = self.env['room.booking']
-        open_hours = sum(r.closing_hour - r.opening_hour for r in self.env['room.room'].search([]))
+        rooms = self.env['room.room'].search([])
+        open_hours = sum(r.closing_hour - r.opening_hour for r in rooms)
+        _now, day_start, day_end, _month = self._bounds()
+        # Jam kuliah rutin dihitung terpisah dari booking kegiatan.
+        class_hours = self.env['room.class.schedule']._hours_between(rooms.ids, day_start, day_end)
         for rec in self:
             done = Booking.search_count(rec._domain_state_this_month('done'))
             no_show = Booking.search_count(rec._domain_state_this_month('no_show'))
@@ -70,6 +76,8 @@ class RoomBookingDashboard(models.TransientModel):
             rec.no_show_month = no_show
             rec.attendance_rate_month = done / (done + no_show) if (done + no_show) else 0.0
             rec.occupancy_today = used_hours / open_hours if open_hours else 0.0
+            rec.class_hours_today = class_hours
+            rec.class_occupancy_today = class_hours / open_hours if open_hours else 0.0
 
     # ------------------------------------------------------------------
     # Aksi: tombol angka membuka daftar booking yang sesuai

@@ -45,6 +45,11 @@
                             <div class="rb_value" t-esc="percent(state.data.now.occupancy)"/>
                             <div class="rb_hint">Jam terpakai dari jam buka</div>
                         </div>
+                        <div class="rb_card">
+                            <div class="rb_label">Okupansi kuliah hari ini</div>
+                            <div class="rb_value" t-esc="percent(state.data.now.class_occupancy)"/>
+                            <div class="rb_hint">Jam kuliah rutin dari jam buka, terpisah dari booking</div>
+                        </div>
                     </div>
 
                     <h2 class="rb_section">Periode: <t t-esc="state.data.period.label"/></h2>
@@ -67,6 +72,11 @@
                             <div class="rb_label">Keterisian kapasitas</div>
                             <div class="rb_value" t-esc="percent(state.data.stats.avg_usage)"/>
                             <div class="rb_hint">Rata-rata, booking disetujui dan selesai</div>
+                        </div>
+                        <div class="rb_card">
+                            <div class="rb_label">Jam kuliah rutin</div>
+                            <div class="rb_value" t-esc="formatHours(state.data.stats.class_hours)"/>
+                            <div class="rb_hint">Terpisah dari booking kegiatan</div>
                         </div>
                     </div>
                     <div class="rb_panels">

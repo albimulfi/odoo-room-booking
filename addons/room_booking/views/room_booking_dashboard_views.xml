@@ -23,6 +23,8 @@
                     <group>
                         <group string="Hari ini">
                             <field name="occupancy_today" widget="percentage"/>
+                            <field name="class_hours_today" widget="float_time"/>
+                            <field name="class_occupancy_today" widget="percentage"/>
                         </group>
                         <group string="Bulan ini">
                             <field name="attendance_rate_month" widget="percentage"/>

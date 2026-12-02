@@ -112,3 +112,14 @@ class RoomClassSchedule(models.Model):
                         result.append({'schedule': schedule, 'start': start, 'end': end})
             day += timedelta(days=1)
         return sorted(result, key=lambda occurrence: occurrence['start'])
+
+    @api.model
+    def _hours_between(self, room_ids, start_dt, end_dt):
+        """Total jam kuliah pada ruangan-ruangan tersebut dalam rentang start_dt-end_dt (UTC). Bagian
+        kejadian yang di luar rentang tidak dihitung."""
+        total = 0.0
+        for occurrence in self._occurrences(room_ids, start_dt, end_dt):
+            begin = max(occurrence['start'], start_dt)
+            finish = min(occurrence['end'], end_dt)
+            total += (finish - begin).total_seconds() / 3600.0
+        return total

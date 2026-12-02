@@ -62,6 +62,10 @@ class RoomBookingBoard(models.AbstractModel):
 
         # Angka "saat ini" memakai ulang rumus Kondisi Hari Ini, supaya tidak ada dua definisi.
         dash = self.env['room.booking.dashboard'].create({})
+        # Jam kuliah rutin dihitung terpisah dari booking kegiatan. Bulan berjalan hanya sampai akhir hari ini.
+        class_end = min(end, dash._bounds()[2]) if period == 'month' else end
+        all_room_ids = self.env['room.room'].search([]).ids
+        class_hours = self.env['room.class.schedule']._hours_between(all_room_ids, start, class_end)
 
         counts = {state: int(nbr) for state, nbr in Report._read_group(in_period, ['state'], ['nbr:sum'])}
         done = counts.get('done', 0)
@@ -113,6 +117,7 @@ class RoomBookingBoard(models.AbstractModel):
                 'ongoing': dash.ongoing_count,
                 'pending': dash.pending_count,
                 'occupancy': dash.occupancy_today,
+                'class_occupancy': dash.class_occupancy_today,
             },
             'stats': {
                 'total': sum(counts.values()),
@@ -120,6 +125,7 @@ class RoomBookingBoard(models.AbstractModel):
                 'no_show': no_show,
                 'attendance_rate': done / (done + no_show) if (done + no_show) else None,
                 'avg_usage': sum(usages) / len(usages) if usages else None,
+                'class_hours': round(class_hours, 1),
             },
             'states': [{'state': key, 'label': label, 'count': counts.get(key, 0)} for key, label in REPORT_STATES],
             'rooms': rooms,
