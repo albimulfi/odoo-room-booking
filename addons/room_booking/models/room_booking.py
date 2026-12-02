@@ -136,6 +136,26 @@ class RoomBooking(models.Model):
         """Nama zona waktu kampus; dipakai template email."""
         return campus_time.tz_name(self.env)
 
+    @api.model
+    def _get_buffer_minutes(self):
+        """Jeda persiapan antar booking di ruangan yang sama (parameter room_booking.buffer_minutes)."""
+        return max(self._get_param_int('buffer_minutes', 0), 0)
+
+    @api.model
+    def _find_locking_conflicts(self, room_ids, start, end, exclude=None):
+        """Booking Disetujui yang bentrok dengan rentang start-end, termasuk yang jaraknya kurang dari
+        jeda persiapan. sudo() agar booking milik user lain tetap terdeteksi."""
+        gap = timedelta(minutes=self._get_buffer_minutes())
+        domain = [
+            ('room_id', 'in', room_ids),
+            ('state', 'in', LOCKING_STATES),
+            ('start_datetime', '<', end + gap),
+            ('end_datetime', '>', start - gap),
+        ]
+        if exclude:
+            domain.append(('id', 'not in', exclude.ids))
+        return self.sudo().search(domain)
+
     # ------------------------------------------------------------------
     # Compute
     # ------------------------------------------------------------------
@@ -204,23 +224,27 @@ class RoomBooking(models.Model):
     @api.constrains('room_id', 'start_datetime', 'end_datetime', 'state')
     def _check_overlap(self):
         """Booking yang diajukan atau disetujui tidak boleh bentrok dengan booking yang sudah
-        Disetujui di ruangan yang sama. Sesama pengajuan yang menunggu boleh bentrok: slot baru
-        terkunci saat approver menyetujui. Pakai sudo() agar booking milik user lain tetap
-        terdeteksi walaupun record rule membatasi pandangan user."""
+        Disetujui di ruangan yang sama, dan harus menyisakan jeda persiapan (bila diatur). Sesama
+        pengajuan yang menunggu boleh bentrok: slot baru terkunci saat approver menyetujui."""
         for rec in self:
             if rec.state not in ACTIVE_STATES or not (rec.room_id and rec.start_datetime and rec.end_datetime):
                 continue
-            conflict = self.sudo().search([
-                ('id', '!=', rec.id),
-                ('room_id', '=', rec.room_id.id),
-                ('state', 'in', LOCKING_STATES),
-                ('start_datetime', '<', rec.end_datetime),
-                ('end_datetime', '>', rec.start_datetime),
-            ], limit=1)
-            if conflict:
+            conflicts = self._find_locking_conflicts(
+                rec.room_id.ids, rec.start_datetime, rec.end_datetime, exclude=rec)
+            if not conflicts:
+                continue
+            overlapping = conflicts.filtered(
+                lambda c: c.start_datetime < rec.end_datetime and c.end_datetime > rec.start_datetime)
+            if overlapping:
                 raise ValidationError(
                     _("%(room)s sudah dipesan pada waktu tersebut (%(ref)s). Silakan pilih waktu lain.") % {
-                        'room': rec.room_id.name, 'ref': conflict.name})
+                        'room': rec.room_id.name, 'ref': overlapping[0].name})
+            near = conflicts[0]
+            raise ValidationError(
+                _("%(room)s memerlukan jeda persiapan %(m)s menit antar booking, sedangkan waktu ini "
+                  "terlalu dekat dengan %(ref)s (%(start)s - %(end)s). Silakan geser waktunya.") % {
+                    'room': rec.room_id.name, 'm': self._get_buffer_minutes(), 'ref': near.name,
+                    'start': rec._fmt_dt(near.start_datetime), 'end': rec._fmt_dt(near.end_datetime)})
 
     def _check_no_show_limit(self):
         """Pemohon yang terlalu sering tidak hadir tidak boleh mengajukan booking baru."""

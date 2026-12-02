@@ -1,7 +1,6 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..models.room_booking import LOCKING_STATES
 from ..models.room_room import ROOM_TYPES
 
 
@@ -32,13 +31,10 @@ class RoomAvailabilityWizard(models.TransientModel):
             for tag in wiz.facility_tag_ids:
                 domain.append(('facility_tag_ids', 'in', tag.id))
             rooms = Room.search(domain)
-            # 2) Buang ruangan yang bentrok (sudo: booking milik user lain tetap terhitung)
-            busy = self.env['room.booking'].sudo().search([
-                ('room_id', 'in', rooms.ids),
-                ('state', 'in', LOCKING_STATES),
-                ('start_datetime', '<', wiz.end_datetime),
-                ('end_datetime', '>', wiz.start_datetime),
-            ]).room_id
+            # 2) Buang ruangan yang bentrok atau terlalu dekat dengan booking Disetujui
+            #    (sudo: booking milik user lain tetap terhitung)
+            busy = self.env['room.booking']._find_locking_conflicts(
+                rooms.ids, wiz.start_datetime, wiz.end_datetime).room_id
             rooms -= busy
             # 3) Buang ruangan yang tutup pada jam tersebut
             wiz.available_room_ids = rooms.filtered(

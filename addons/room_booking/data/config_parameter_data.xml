@@ -4,4 +4,9 @@
         <field name="key">room_booking.timezone</field>
         <field name="value">Asia/Jakarta</field>
     </record>
+    
+    <record id="config_param_buffer_minutes" model="ir.config_parameter">
+        <field name="key">room_booking.buffer_minutes</field>
+        <field name="value">0</field>
+    </record>
 </odoo>
