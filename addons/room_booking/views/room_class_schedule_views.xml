@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="room_class_schedule_view_tree" model="ir.ui.view">
+        <field name="name">room.class.schedule.tree</field>
+        <field name="model">room.class.schedule</field>
+        <field name="arch" type="xml">
+            <tree string="Jadwal Kuliah" editable="bottom">
+                <field name="room_id" options="{'no_create': True}"/>
+                <field name="weekday"/>
+                <field name="start_time" widget="float_time"/>
+                <field name="end_time" widget="float_time"/>
+                <field name="name"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="semester" optional="show"/>
+                <field name="active" column_invisible="1"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="room_class_schedule_view_search" model="ir.ui.view">
+        <field name="name">room.class.schedule.search</field>
+        <field name="model">room.class.schedule</field>
+        <field name="arch" type="xml">
+            <search string="Jadwal Kuliah">
+                <field name="name"/>
+                <field name="room_id"/>
+                <field name="semester"/>
+                <filter name="filter_inactive" string="Diarsipkan" domain="[('active', '=', False)]"/>
+                <group expand="0" string="Kelompokkan">
+                    <filter name="group_room" string="Ruangan" context="{'group_by': 'room_id'}"/>
+                    <filter name="group_weekday" string="Hari" context="{'group_by': 'weekday'}"/>
+                    <filter name="group_semester" string="Semester" context="{'group_by': 'semester'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="room_class_schedule_action" model="ir.actions.act_window">
+        <field name="name">Jadwal Kuliah</field>
+        <field name="res_model">room.class.schedule</field>
+        <field name="view_mode">tree</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Belum ada jadwal kuliah</p>
+            <p>Catat jadwal kuliah mingguan per ruangan untuk satu semester. Ruangan otomatis tertutup untuk booking kegiatan pada hari dan jam tersebut.</p>
+        </field>
+    </record>
+</odoo>

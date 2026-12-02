@@ -12,3 +12,5 @@ access_room_booking_slot_user,room.booking.slot.user,model_room_booking_slot,gro
 access_room_availability_wizard_user,room.availability.wizard.user,model_room_availability_wizard,group_room_booking_user,1,1,1,1
 access_room_booking_dashboard_approver,room.booking.dashboard.approver,model_room_booking_dashboard,group_room_booking_approver,1,1,1,1
 access_room_booking_attendee_user,room.booking.attendee.user,model_room_booking_attendee,group_room_booking_user,1,1,1,1
+access_room_class_schedule_user,room.class.schedule.user,model_room_class_schedule,group_room_booking_user,1,0,0,0
+access_room_class_schedule_manager,room.class.schedule.manager,model_room_class_schedule,group_room_booking_manager,1,1,1,1

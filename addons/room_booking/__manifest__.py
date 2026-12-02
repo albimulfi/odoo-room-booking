@@ -23,6 +23,7 @@ Modul reservasi ruangan dan fasilitas:
         'data/ir_cron_data.xml',
         'views/room_room_views.xml',
         'views/room_organization_views.xml',
+        'views/room_class_schedule_views.xml',
         'views/res_users_views.xml',
         'views/room_booking_views.xml',
         'views/room_booking_slot_views.xml',
