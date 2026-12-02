@@ -23,4 +23,14 @@ Menu **Konfigurasi > Jadwal Kuliah** (hanya Admin Fasilitas).
   berurutan rapat (selesai 09:10, mulai 09:10) diperbolehkan.
 - Jadwal yang sudah tidak berlaku diarsipkan, bukan dihapus.
 
-Pengaruh jadwal kuliah ke booking, jadwal mingguan, dan laporan ditambahkan pada langkah berikutnya.
+## Pengaruh ke booking
+- Booking kegiatan yang jamnya bersinggungan dengan jadwal kuliah ditolak saat diajukan dan saat disetujui.
+  Hari dan jam dibaca di zona waktu kampus.
+- Bersinggungan sebagian ditolak. Berurutan rapat (kuliah selesai 10:00, booking mulai 10:00) diperbolehkan.
+- Jeda persiapan (`room_booking.buffer_minutes`) tidak berlaku untuk jadwal kuliah.
+- "Cari Ruangan Kosong" dan `GET /rooms/available` tidak menampilkan ruangan yang sedang dipakai kuliah.
+- Kuliah pengganti pun tidak boleh di jam yang terpakai kuliah rutin.
+- Menambah jadwal kuliah tidak memeriksa booking yang sudah ada di jam itu. Booking Disetujui yang sudah ada tetap
+  berlaku. Isi jadwal semester sebelum booking dibuka.
+
+Tampilan di jadwal mingguan, impor CSV, dan laporan ditambahkan pada langkah berikutnya.
