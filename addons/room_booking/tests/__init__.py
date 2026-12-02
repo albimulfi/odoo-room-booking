@@ -20,4 +20,5 @@ from . import test_workflow_rules
 from . import test_slot_rules
 from . import test_buffer
 from . import test_monthly_limit
+from . import test_competing_requests
 

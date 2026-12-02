@@ -57,13 +57,17 @@ class TestSlotRules(TransactionCase):
                 with self.assertRaises(ValidationError):
                     draft.with_user(self.bob).action_submit()
 
-    def test_approving_is_blocked_by_another_approved_booking(self):
+    def test_approving_rejects_the_competing_request(self):
         first = self._booking(self.alice, state='submitted')
         second = self._booking(self.bob, 60, state='submitted')
         first.with_user(self.pic).action_approve()
-        self.assertEqual(first.state, 'approved')
+        self.assertEqual((first.state, second.state), ('approved', 'rejected'))
+
+    def test_writing_approved_over_an_approved_booking_is_blocked(self):
+        self._booking(self.alice, state='approved')
+        second = self._booking(self.bob, 60)
         with self.assertRaises(ValidationError):
-            second.with_user(self.pic).action_approve()
+            second.write({'state': 'approved'})
 
     def test_room_with_only_pending_requests_is_still_listed(self):
         self._booking(self.alice, state='submitted')
