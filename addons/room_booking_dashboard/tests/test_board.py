@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from unittest.mock import patch
 
 from odoo import fields
@@ -171,3 +171,14 @@ class TestRoomBookingBoard(TransactionCase):
         self.assertEqual(first.isoformat(), '2026-10-01')
         self.assertEqual(start, datetime(2026, 9, 30, 17, 0))
         self.assertEqual(end, datetime(2026, 10, 31, 17, 0))
+
+    def test_class_hours_are_reported_separately(self):
+        self._prepare_data()
+        self.env['room.class.schedule'].create({
+            'name': 'Algoritma', 'room_id': self.room_a.id, 'weekday': '2',    # Rabu 12:00-14:00
+            'start_time': 12.0, 'end_time': 14.0,
+            'date_from': date(2026, 10, 1), 'date_to': date(2026, 10, 31)})
+        data = self._data('month')
+        self.assertEqual(data['stats']['class_hours'], 4.0)                  # Rabu 7 dan 14 Oktober
+        self.assertAlmostEqual(data['now']['class_occupancy'], 2 / 48.0)     # 2 jam dari 2 ruangan x 24 jam
+        self.assertEqual(self._data('last_month')['stats']['class_hours'], 0.0)

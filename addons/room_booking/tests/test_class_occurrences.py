@@ -61,3 +61,13 @@ class TestClassOccurrences(TransactionCase):
         found = self._occurrences(datetime(2026, 12, 1), datetime(2026, 12, 10))
         self.assertEqual(found[0]['start'], datetime(2026, 12, 6, 18, 0))   # Minggu 18:00 UTC
         self.assertEqual(found[0]['end'], datetime(2026, 12, 6, 20, 0))
+
+    def test_hours_between_sums_the_occurrences(self):
+        self._schedule()   # Senin 07:30-09:00 = 1,5 jam; Senin di Desember 2026: 7, 14, 21, 28
+        total = self.Schedule._hours_between(self.room.ids, datetime(2026, 12, 1), datetime(2026, 12, 31))
+        self.assertAlmostEqual(total, 6.0)
+
+    def test_hours_between_clips_to_the_window(self):
+        self._schedule()   # 7 Des 00:30-02:00 UTC
+        total = self.Schedule._hours_between(self.room.ids, datetime(2026, 12, 7, 1, 0), datetime(2026, 12, 7, 3, 0))
+        self.assertAlmostEqual(total, 1.0)

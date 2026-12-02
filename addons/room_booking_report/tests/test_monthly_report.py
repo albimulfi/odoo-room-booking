@@ -169,3 +169,20 @@ class TestRoomBookingMonthlyReport(TransactionCase):
         self.env['ir.config_parameter'].sudo().set_param('room_booking.timezone', 'Asia/Jakarta')
         wiz = self._wizard(date(2026, 9, 1), date(2026, 9, 30))
         self.assertEqual(wiz._utc_bounds(), (datetime(2026, 8, 31, 17, 0), datetime(2026, 9, 30, 17, 0)))
+
+    def test_class_hours_are_reported_separately(self):
+        self.env['room.class.schedule'].create({
+            'name': 'Algoritma', 'room_id': self.big.id, 'weekday': '1',    # Selasa 08:00-10:00
+            'start_time': 8.0, 'end_time': 10.0,
+            'date_from': date(2026, 9, 1), 'date_to': date(2026, 9, 30)})
+        data = self._wizard()._get_report_data()
+        self.assertEqual(data['class_hours'], '10,0')    # Selasa 1, 8, 15, 22, 29 September x 2 jam
+        self.assertEqual(data['used_hours'], '0,0')      # tidak ikut jam booking
+
+    def test_class_hours_follow_the_chosen_period(self):
+        self.env['room.class.schedule'].create({
+            'name': 'Algoritma', 'room_id': self.big.id, 'weekday': '1',
+            'start_time': 8.0, 'end_time': 10.0,
+            'date_from': date(2026, 9, 1), 'date_to': date(2026, 9, 30)})
+        data = self._wizard(date(2026, 9, 1), date(2026, 9, 14))._get_report_data()
+        self.assertEqual(data['class_hours'], '4,0')     # Selasa 1 dan 8 September
