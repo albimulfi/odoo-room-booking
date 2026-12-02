@@ -9,7 +9,10 @@ from ..tools import campus_time
 from .res_users import CAMPUS_ROLES
 _logger = logging.getLogger(__name__)
 
+# Status yang diperiksa bentroknya saat disimpan (pengajuan dan persetujuan).
 ACTIVE_STATES = ('submitted', 'approved')
+# Hanya status ini yang benar-benar mengunci slot. Pengajuan yang menunggu tidak menahan ruangan.
+LOCKING_STATES = ('approved',)
 CHECKIN_EARLY_MINUTES = 15
 DT_FORMAT = '%d/%m/%Y %H:%M'
 # Field yang hanya boleh diubah oleh method alur kerja (ajukan, setujui, tolak, check-in, dst.).
@@ -84,11 +87,12 @@ class RoomBooking(models.Model):
     _sql_constraints = [
         ('attendees_positive', 'CHECK(attendees > 0)',
          'Jumlah peserta harus lebih dari 0.'),
-        # Jaring pengaman untuk pengajuan serentak. Ditunda sampai commit supaya cek Python
-        # (_check_overlap) tetap lebih dulu dan memberi pesan yang ramah.
+        # Jaring pengaman untuk persetujuan serentak: hanya booking Disetujui yang mengunci slot.
+        # Ditunda sampai commit supaya cek Python (_check_overlap) tetap lebih dulu dan memberi
+        # pesan yang ramah. Jeda persiapan (S.2) hanya diperiksa di Python.
         ('no_active_overlap',
          "EXCLUDE USING gist (room_id WITH =, tsrange(start_datetime, end_datetime) WITH &&) "
-         "WHERE (state IN ('submitted', 'approved')) DEFERRABLE INITIALLY DEFERRED",
+         "WHERE (state = 'approved') DEFERRABLE INITIALLY DEFERRED",
          'Ruangan sudah dipesan pada waktu tersebut. Silakan pilih waktu lain.'),
     ]
 
@@ -102,6 +106,15 @@ class RoomBooking(models.Model):
             _logger.warning(
                 "Ekstensi btree_gist tidak bisa dipasang; constraint anti-bentrok di database "
                 "tidak aktif. Pasang manual dengan superuser: CREATE EXTENSION btree_gist;")
+            # Aturan lama mengunci slot sejak Diajukan. Odoo tidak mengganti constraint yang definisinya
+            # berubah, jadi yang lama dibuang di sini dan dibuat ulang oleh super() dengan definisi baru.
+            cr.execute("""
+                SELECT pg_get_constraintdef(oid) FROM pg_constraint
+                WHERE conname = 'room_booking_no_active_overlap' AND conrelid = to_regclass('room_booking')
+            """)
+            row = cr.fetchone()
+            if row and 'submitted' in row[0]:
+                cr.execute("ALTER TABLE room_booking DROP CONSTRAINT room_booking_no_active_overlap")
         return super()._auto_init()
 
     # ------------------------------------------------------------------
@@ -190,16 +203,17 @@ class RoomBooking(models.Model):
 
     @api.constrains('room_id', 'start_datetime', 'end_datetime', 'state')
     def _check_overlap(self):
-        """Tidak boleh ada dua booking aktif (Diajukan/Disetujui) yang tumpang tindih
-        pada ruangan yang sama. Pakai sudo() agar booking milik user lain tetap terdeteksi
-        walaupun record rule membatasi pandangan user."""
+        """Booking yang diajukan atau disetujui tidak boleh bentrok dengan booking yang sudah
+        Disetujui di ruangan yang sama. Sesama pengajuan yang menunggu boleh bentrok: slot baru
+        terkunci saat approver menyetujui. Pakai sudo() agar booking milik user lain tetap
+        terdeteksi walaupun record rule membatasi pandangan user."""
         for rec in self:
             if rec.state not in ACTIVE_STATES or not (rec.room_id and rec.start_datetime and rec.end_datetime):
                 continue
             conflict = self.sudo().search([
                 ('id', '!=', rec.id),
                 ('room_id', '=', rec.room_id.id),
-                ('state', 'in', ACTIVE_STATES),
+                ('state', 'in', LOCKING_STATES),
                 ('start_datetime', '<', rec.end_datetime),
                 ('end_datetime', '>', rec.start_datetime),
             ], limit=1)

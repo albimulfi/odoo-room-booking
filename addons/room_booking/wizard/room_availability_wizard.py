@@ -1,7 +1,7 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..models.room_booking import ACTIVE_STATES
+from ..models.room_booking import LOCKING_STATES
 from ..models.room_room import ROOM_TYPES
 
 
@@ -35,7 +35,7 @@ class RoomAvailabilityWizard(models.TransientModel):
             # 2) Buang ruangan yang bentrok (sudo: booking milik user lain tetap terhitung)
             busy = self.env['room.booking'].sudo().search([
                 ('room_id', 'in', rooms.ids),
-                ('state', 'in', ACTIVE_STATES),
+                ('state', 'in', LOCKING_STATES),
                 ('start_datetime', '<', wiz.end_datetime),
                 ('end_datetime', '>', wiz.start_datetime),
             ]).room_id
