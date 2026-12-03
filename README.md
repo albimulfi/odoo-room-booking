@@ -58,6 +58,7 @@ Settings → Technical → System Parameters
 | `room_booking.max_no_show`          | 3 | Batas tidak hadir dalam 30 hari (0 = nonaktif) |
 | `room_booking.buffer_minutes`       | 0 | Jeda persiapan (menit) antara booking Disetujui dan booking berikutnya di ruangan yang sama |
 | `room_booking.max_monthly_requests` | 3 | Batas pengajuan per pemohon per bulan kegiatan (0 = tanpa batas). Draft, Ditolak, dan Dibatalkan tidak dihitung |
+| `room_booking.qr_rotation_seconds`  | 60 | Lama berlaku kode QR check-in sebelum berganti (minimal 10). Kode jendela sebelumnya masih diterima |
 | `room_booking.public_base_url`      || alamat dasar yang dimasukkan ke QR|
 
 ## Menjalankan test

@@ -109,6 +109,12 @@ ruangan. Melebihi jumlah yang didaftarkan hanya memberi tanda `over_registered`.
 | POST | `/bookings/<id>/attendees` | Body: `name` (wajib), `identifier` (NIM/NIP/ID), `source` (`manual`, `qr`, `card`; bawaan `manual`). Respons `201`. |
 | DELETE | `/bookings/<id>/attendees/<attendee_id>` | Hapus catatan |
 
+Kode check-in berganti tiap `room_booking.qr_rotation_seconds` (bawaan 60 detik). Bentuknya `<id booking>-<tanda tangan>`
+dan dihitung dari rahasia booking, jadi tidak disimpan. Server menerima kode jendela sekarang dan jendela
+sebelumnya. `GET /bookings/<id>/qr` mengembalikan kode di `token`, sisa detik sebelum berganti di `expires_in`,
+dan lama putaran di `rotates_every`. Kode yang kedaluwarsa dijawab `404 not_found`. `POST /bookings/<id>/qr/reset`
+mengganti rahasia sehingga semua kode yang beredar langsung tidak berlaku.
+
 ## Contoh dengan PowerShell
 
 ```powershell
