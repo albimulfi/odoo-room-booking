@@ -8,6 +8,7 @@ from .common_api import ApiHttpCase
 
 START = datetime(2026, 12, 10, 8, 0)
 END = datetime(2026, 12, 10, 10, 0)
+LAT, LON = -6.3100, 106.7950
 
 
 @tagged('post_install', '-at_install')
@@ -145,3 +146,71 @@ class TestRoomBookingApiCheckin(ApiHttpCase):
             res = self.api_get('/api/v1/checkin/%s' % code)
         self.assertEqual(res.status_code, 404)
         self.assertEqual(res.json()['error']['code'], 'not_found')
+
+    def _geo_booking(self):
+        room = self.env['room.room'].create({
+            'name': 'Ruang Geo API', 'code': 'GEO-API', 'capacity': 5,
+            'opening_hour': 0.0, 'closing_hour': 24.0,
+            'checkin_geo_required': True, 'latitude': LAT, 'longitude': LON, 'geo_radius': 100})
+        booking = self.env['room.booking'].create({
+            'room_id': room.id, 'user_id': self.owner.id, 'purpose': 'Rapat Geo',
+            'attendees': 3, 'start_datetime': START, 'end_datetime': END})
+        booking.write({'state': 'approved'})
+        return booking
+
+    def test_info_tells_whether_location_is_required(self):
+        geo_booking = self._geo_booking()
+        self.api_login(self.guest)
+        with self._at(START):
+            plain = self.api_get('/api/v1/checkin/%s' % self._code(START))
+            geo = self.api_get('/api/v1/checkin/%s' % geo_booking._checkin_code(START))
+        self.assertFalse(plain.json()['data']['geo_required'])
+        self.assertTrue(geo.json()['data']['geo_required'])
+
+    def test_scan_without_location_is_rejected_when_required(self):
+        geo_booking = self._geo_booking()
+        self.api_login(self.guest)
+        with self._at(START):
+            res = self._scan(geo_booking._checkin_code(START))
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(res.json()['error']['code'], 'validation_error')
+        self.assertIn('lokasi', res.json()['error']['message'])
+        self.assertFalse(geo_booking.attendee_ids)
+
+    def test_scan_far_away_is_rejected_and_near_is_accepted(self):
+        geo_booking = self._geo_booking()
+        code = geo_booking._checkin_code(START)
+        self.api_login(self.guest)
+        with self._at(START):
+            far = self._scan(code, latitude=LAT + 0.01, longitude=LON, accuracy=10)
+            self.assertEqual(far.status_code, 400, far.text)
+            self.assertIn('radius', far.json()['error']['message'])
+            self.assertFalse(geo_booking.attendee_ids)
+            near = self._scan(code, latitude=LAT + 0.0003, longitude=LON, accuracy=10)
+            self.assertEqual(near.status_code, 201, near.text)
+        self.assertEqual(len(geo_booking.attendee_ids), 1)
+
+    def test_invalid_coordinates_are_rejected(self):
+        geo_booking = self._geo_booking()
+        code = geo_booking._checkin_code(START)
+        self.api_login(self.guest)
+        bad_bodies = (
+            {'latitude': 'abc', 'longitude': LON},
+            {'latitude': 91, 'longitude': LON},
+            {'latitude': LAT},                       # bujur tidak dikirim
+            {'latitude': LAT, 'longitude': LON, 'accuracy': -5},
+            {'latitude': True, 'longitude': LON},
+        )
+        with self._at(START):
+            for body in bad_bodies:
+                with self.subTest(body=body):
+                    res = self._scan(code, **body)
+                    self.assertEqual(res.status_code, 400, res.text)
+                    self.assertEqual(res.json()['error']['code'], 'invalid_parameter')
+        self.assertFalse(geo_booking.attendee_ids)
+
+    def test_location_is_ignored_when_room_does_not_require_it(self):
+        self.api_login(self.guest)
+        with self._at(START):
+            res = self._scan(self._code(START), latitude=LAT + 5, longitude=LON, accuracy=10)
+        self.assertEqual(res.status_code, 201, res.text)
