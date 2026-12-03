@@ -40,6 +40,7 @@ milik sendiri.
 | 403 | `forbidden` | Tidak punya hak akses |
 | 404 | `not_found` | Data tidak ada (atau bukan milik pengguna) |
 | 409 | `duplicate` | Data kembar (mis. NIM yang sama pada satu booking) |
+| 409 | `busy` | Banyak peserta mencatat hadir bersamaan dan nomor urut terakhir direbut peserta lain; ulangi permintaan (halaman check-in web mengulang otomatis sekali) |
 | 409 | `slot_conflict` | Dua persetujuan untuk slot yang sama terjadi bersamaan (ditolak oleh constraint database) |
 | 415 | `unsupported_media_type` | Content-Type bukan application/json |
 | 500 | `server_error` | Kesalahan tak terduga (detail ada di log server) |
@@ -117,8 +118,12 @@ ruangan. Melebihi jumlah yang didaftarkan hanya memberi tanda `over_registered`.
 | Metode | Path | Keterangan |
 |---|---|---|
 | GET | `/bookings/<id>/attendees` | Daftar hadir + `registered`, `present`, `over_registered` |
-| POST | `/bookings/<id>/attendees` | Body: `name` (wajib), `identifier` (NIM/NIP/ID), `source` (`manual`, `qr`, `card`; bawaan `manual`). Respons `201`. |
+| POST | `/bookings/<id>/attendees` | Catat hadir secara manual. Body: `name` (wajib), `identifier` (NIM/NIP/ID, opsional). `source` selalu `manual` (kiriman klien diabaikan). Respons `201`. |
 | DELETE | `/bookings/<id>/attendees/<attendee_id>` | Hapus catatan |
+
+Setiap peserta mendapat nomor urut (`seq`) yang unik per booking dan tidak melebihi kapasitas ruangan, sehingga
+kapasitas tetap terjaga walau banyak peserta mencatat hadir bersamaan. Peserta tanpa NIM / NIP tidak boleh memakai nama
+yang sama dua kali pada satu booking (`400`, `validation_error`); isi NIM / NIP atau bedakan namanya.
 
 Kode check-in berganti tiap `room_booking.qr_rotation_seconds` (bawaan 60 detik). Bentuknya `<id booking>-<tanda tangan>`
 dan dihitung dari rahasia booking, jadi tidak disimpan. Server menerima kode jendela sekarang dan jendela
