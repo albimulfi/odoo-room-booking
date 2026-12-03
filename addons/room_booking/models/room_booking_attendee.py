@@ -19,10 +19,15 @@ class RoomBookingAttendee(models.Model):
         ('qr', 'Pindai QR'),
         ('card', 'Kartu'),
     ], string='Sumber', default='manual', required=True)
+    user_id = fields.Many2one(
+        'res.users', string='Akun', readonly=True, copy=False, ondelete='set null', index=True,
+        help="Akun yang check-in lewat QR. Kosong untuk peserta yang dicatat manual.")
 
     _sql_constraints = [
         ('identifier_unique', 'unique(booking_id, identifier)',
          'Peserta dengan NIM / ID ini sudah tercatat hadir pada booking tersebut.'),
+        ('user_unique', 'unique(booking_id, user_id)',
+         'Akun ini sudah tercatat hadir pada booking tersebut.'),
     ]
 
     @api.constrains('booking_id')

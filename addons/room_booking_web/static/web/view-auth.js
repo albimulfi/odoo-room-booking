@@ -28,7 +28,13 @@
           login: form.elements.login.value.trim(),
           password: form.elements.password.value,
         });
-        RB.go('#/');
+        // Peserta yang datang dari tautan check-in kembali ke halaman itu, bukan ke beranda.
+        let next = null;
+        try {
+          next = sessionStorage.getItem('rb_next');
+          sessionStorage.removeItem('rb_next');
+        } catch (storageError) { next = null; }
+        RB.go(next && /^#\/checkin\/[\w-]+$/.test(next) ? next : '#/');
       } catch (error) {
         errorEl.textContent = error.message;
         errorEl.hidden = false;

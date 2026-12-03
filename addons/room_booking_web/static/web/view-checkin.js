@@ -16,11 +16,26 @@
       esc(RB.isoTime(info.start)) + '–' + esc(RB.isoTime(info.end)) + '</p>';
   }
 
-  function formHtml() {
-    return '<form id="checkin-form" class="attendee-form" novalidate>' +
-      '<label>Nama<input name="person" maxlength="120" autocomplete="name"></label>' +
-      '<label>NIM / NIP<input name="identifier" maxlength="40" autocomplete="off"></label>' +
-      '<button class="btn primary" type="submit">Saya hadir</button></form>' +
+  // Ingat halaman check-in ini, lalu ke halaman masuk; setelah masuk peserta kembali ke sini.
+  function goToLogin() {
+    try { sessionStorage.setItem('rb_next', location.hash); } catch (error) { /* tanpa penyimpanan: ke beranda */ }
+    RB.go('#/login');
+  }
+
+  function loginHtml() {
+    return '<section class="card"><h1>Masuk untuk check-in</h1>' +
+      '<p>Check-in memakai akun kampus Anda, supaya nama dan NIM / NIP tercatat otomatis.</p>' +
+      '<div class="actions"><button class="btn primary" type="button" id="checkin-login">Masuk</button></div>' +
+      '</section>';
+  }
+
+  function confirmHtml(you) {
+    if (!you.identifier) {
+      return '<p class="warn">Akun Anda belum memiliki NIM / NIP, jadi kehadiran belum bisa dicatat. ' +
+        'Hubungi Admin Fasilitas, atau minta pemohon mencatat kehadiran Anda secara manual.</p>';
+    }
+    return '<p>Anda akan tercatat sebagai <strong>' + esc(you.name) + '</strong> (' + esc(you.identifier) + ').</p>' +
+      '<div class="actions"><button class="btn primary" type="button" id="checkin-button">Saya hadir</button></div>' +
       '<p class="error" id="checkin-error" role="alert" hidden></p>';
   }
 
@@ -37,43 +52,49 @@
   }
 
   async function renderCheckin(match) {
-    const token = match[1];
+    const code = match[1];
+    if (!RB.state.user) {
+      RB.setView(loginHtml());
+      document.getElementById('checkin-login').addEventListener('click', goToLogin);
+      return;
+    }
     let info;
     try {
-      info = await RB.api.get('/checkin/' + encodeURIComponent(token));
+      info = await RB.api.get('/checkin/' + encodeURIComponent(code));
     } catch (error) {
+      if (error.status === 401) {
+        RB.state.user = null;
+        goToLogin();
+        return;
+      }
       if (error.status === 404) {
-        RB.setView('<section class="card"><h1>Tautan tidak dikenali</h1>' +
-          '<p>Tautan check-in ini tidak berlaku. Minta QR atau tautan terbaru dari pemohon.</p></section>');
+        RB.setView('<section class="card"><h1>Kode tidak berlaku</h1>' +
+          '<p>Kode check-in ini tidak berlaku atau sudah kedaluwarsa. ' +
+          'Pindai QR yang sedang tampil di layar pemohon.</p></section>');
         return;
       }
       throw error;
     }
     const open = info.status === 'open';
     RB.setView('<section class="card"><h1>Check-in peserta</h1>' + summaryHtml(info) +
-      (open ? formHtml() : '<p class="warn">' + esc(MESSAGES[info.status] || MESSAGES.unavailable) + '</p>') +
+      (open ? confirmHtml(info.you) : '<p class="warn">' + esc(MESSAGES[info.status] || MESSAGES.unavailable) + '</p>') +
       '</section>');
-    if (!open) { return; }
+    const button = document.getElementById('checkin-button');
+    if (!open || !button) { return; }
 
-    const form = document.getElementById('checkin-form');
     const errorEl = document.getElementById('checkin-error');
-    form.addEventListener('submit', async function (event) {
-      event.preventDefault();
-      const person = form.elements.person.value.trim();
-      const identifier = form.elements.identifier.value.trim();
+    button.addEventListener('click', async function () {
       errorEl.hidden = true;
-      if (!person || !identifier) {
-        errorEl.textContent = 'Isi nama dan NIM / NIP.';
-        errorEl.hidden = false;
-        return;
-      }
-      const button = form.querySelector('button');
       button.disabled = true;
       try {
-        const result = await RB.api.post('/checkin/' + encodeURIComponent(token),
-          { name: person, identifier: identifier });
+        const result = await RB.api.post('/checkin/' + encodeURIComponent(code), {});
         showDone(info, result);
       } catch (error) {
+        if (error.status === 401) {
+          RB.state.user = null;
+          goToLogin();
+          return;
+        }
         button.disabled = false;
         errorEl.textContent = error.message;
         errorEl.hidden = false;

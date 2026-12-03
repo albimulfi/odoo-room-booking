@@ -427,32 +427,26 @@ class RoomBookingApi(http.Controller):
 
     @http.route(API_PREFIX + '/checkin/<string:token>', type='http', auth='public',
                 methods=['GET'], csrf=False)
-    @api_endpoint(login_required=False)
+    @api_endpoint()
     def checkin_info(self, token):
         booking = self._get_booking_by_token(token)
+        user = request.env.user
         return json_ok({
             'room': booking.room_id.name,
             'purpose': booking.purpose,
             'start': format_datetime(booking.start_datetime),
             'end': format_datetime(booking.end_datetime),
             'status': booking._qr_window_status(),
+            'you': {'name': user.name, 'identifier': user.sudo().room_campus_number or None},
         })
 
     @http.route(API_PREFIX + '/checkin/<string:token>', type='http', auth='public',
                 methods=['POST'], csrf=False)
-    @api_endpoint(login_required=False)
+    @api_endpoint()
     def checkin_submit(self, token):
-        body = get_json_body()
+        get_json_body()  # wajib JSON (pengaman CSRF); isinya diabaikan: identitas dari akun yang login
         booking = self._get_booking_by_token(token)
-        name = (body.get('name') or '').strip()
-        identifier = (body.get('identifier') or '').strip()
-        if not name:
-            raise ApiError('missing_field', 'Nama wajib diisi.')
-        if not identifier:
-            raise ApiError('missing_field', 'NIM / NIP wajib diisi.')
-        if len(name) > 120 or len(identifier) > 40:
-            raise ApiError('invalid_parameter', 'Nama maksimal 120 karakter dan NIM / NIP maksimal 40 karakter.')
-        attendee, already = booking._register_qr_attendee(name, identifier)
+        attendee, already = booking._register_qr_attendee(request.env.user)
         return json_ok({
             'name': attendee.name,
             'identifier': attendee.identifier,

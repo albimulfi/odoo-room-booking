@@ -638,24 +638,31 @@ class RoomBooking(models.Model):
             return 'closed'
         return 'open'
 
-    def _register_qr_attendee(self, name, identifier, now=None):
-        """Catat kehadiran peserta dari pindai QR. Mengembalikan (peserta, sudah_tercatat)."""
+    def _register_qr_attendee(self, user, now=None):
+        """Catat kehadiran `user` dari pindai QR. Nama dan NIM / NIP diambil dari akunnya, bukan dari kiriman
+        peserta. Mengembalikan (peserta, sudah_tercatat)."""
         self.ensure_one()
         status = self._qr_window_status(now)
         if status != 'open':
             messages = {
                 'unavailable': _("Booking ini tidak menerima check-in."),
                 'not_yet': _("Check-in peserta baru dibuka %s menit sebelum acara dimulai.")
-                % CHECKIN_EARLY_MINUTES,
+                           % CHECKIN_EARLY_MINUTES,
                 'closed': _("Waktu check-in sudah berakhir. "
                             "Minta pemohon mencatat kehadiran Anda secara manual."),
             }
             raise ValidationError(messages[status])
-        existing = self.attendee_ids.filtered(lambda a: a.identifier == identifier)
+        identifier = (user.sudo().room_campus_number or '').strip()
+        if not identifier:
+            raise ValidationError(_(
+                "Akun Anda belum memiliki NIM / NIP, jadi kehadiran tidak dapat dicatat lewat QR. "
+                "Hubungi Admin Fasilitas, atau minta pemohon mencatat kehadiran Anda secara manual."))
+        existing = self.attendee_ids.filtered(lambda a: a.user_id == user or a.identifier == identifier)
         if existing:
             return existing[0], True
         attendee = self.env['room.booking.attendee'].sudo().create({
-            'booking_id': self.id, 'name': name, 'identifier': identifier, 'source': 'qr'})
+            'booking_id': self.id, 'name': user.name, 'identifier': identifier,
+            'user_id': user.id, 'source': 'qr'})
         return attendee, False
 
     def action_done(self):
