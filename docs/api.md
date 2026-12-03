@@ -57,8 +57,13 @@ diajukan tidak meninggalkan draf.
 | GET | `/me` | Profil: `id`, `name`, `login`, `campus_role`, `campus_role_label`, `campus_number (NIM/NIP milik sendiri; hanya Approver ke atas yang bisa membaca NIM/NIP orang lain, di luar API)`, `is_approver`. |
 | GET | `/bookings/<id>/qr` | |
 | POST | `/bookings/<id>/qr/reset` | |
-| GET | `/checkin/<token>`|  |
-| POST | `/checkin/<token>`|  |
+
+`GET /checkin/<kode>` dan `POST /checkin/<kode>` wajib login (401 bila belum). `GET` mengembalikan info acara,
+`status` jendela check-in (`open`, `not_yet`, `closed`, `unavailable`), dan `you` (nama dan NIM / NIP akun yang
+login). `POST` mencatat kehadiran akun yang login: nama dan NIM / NIP **diambil dari akun**, `source` selalu `qr`,
+dan isian `name`, `identifier`, atau `source` dari klien diabaikan. Akun tanpa NIM / NIP ditolak (`400`,
+`validation_error`). Akun yang sama hanya tercatat sekali per booking (pemindaian ulang menjawab `200` dengan
+`already_recorded: true`). Peserta tanpa akun atau tanpa nomor dicatat manual oleh pemohon.
 
 ## Data pilihan
 
