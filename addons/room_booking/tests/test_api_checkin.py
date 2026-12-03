@@ -29,9 +29,8 @@ class TestRoomBookingApiCheckin(ApiHttpCase):
     def _at(self, moment):
         return patch.object(fields.Datetime, 'now', return_value=moment)
 
-    def _token(self):
-        self.booking._ensure_checkin_token()
-        return self.booking.checkin_token
+    def _code(self, moment):
+        return self.booking._checkin_code(moment)
 
     def _scan(self, token, name='Budi', identifier='2023001'):
         return self.api_post('/api/v1/checkin/%s' % token, {'name': name, 'identifier': identifier})
@@ -46,8 +45,13 @@ class TestRoomBookingApiCheckin(ApiHttpCase):
         self.assertEqual(res.status_code, 200, res.text)
         data = res.json()['data']
         self.assertIn('/booking#/checkin/' + data['token'], data['url'])
+        self.assertTrue(data['token'].startswith('%d-' % self.booking.id))
         self.assertTrue(data['image_url'].startswith('/report/barcode?'))
+        self.assertEqual(data['rotates_every'], 60)
+        self.assertTrue(1 <= data['expires_in'] <= 60)
         self.assertEqual(data['scanned'], 0)
+        # kode yang baru dibagikan dikenali server
+        self.assertEqual(self.api_get('/api/v1/checkin/%s' % data['token']).status_code, 200)
 
     def test_only_owner_can_get_qr(self):
         self.api_login(self.stranger)
@@ -62,19 +66,19 @@ class TestRoomBookingApiCheckin(ApiHttpCase):
         self.assertEqual(res.json()['error']['code'], 'qr_unavailable')
 
     def test_public_info_needs_no_login_and_shows_status(self):
-        token = self._token()
         with self._at(START):
-            res = self.api_get('/api/v1/checkin/%s' % token)
+            res = self.api_get('/api/v1/checkin/%s' % self._code(START))
         self.assertEqual(res.status_code, 200, res.text)
         data = res.json()['data']
         self.assertEqual(data['status'], 'open')
         self.assertEqual(data['room'], 'Ruang QR API')
-        with self._at(START - timedelta(hours=2)):
-            res = self.api_get('/api/v1/checkin/%s' % token)
+        early = START - timedelta(hours=2)
+        with self._at(early):
+            res = self.api_get('/api/v1/checkin/%s' % self._code(early))
         self.assertEqual(res.json()['data']['status'], 'not_yet')
 
     def test_scan_records_attendee_and_is_idempotent(self):
-        token = self._token()
+        token = self._code(START)
         with self._at(START):
             res = self._scan(token)
             self.assertEqual(res.status_code, 201, res.text)
@@ -87,15 +91,16 @@ class TestRoomBookingApiCheckin(ApiHttpCase):
         self.assertEqual(attendees.source, 'qr')
 
     def test_scan_outside_window_is_rejected(self):
-        token = self._token()
-        with self._at(END + timedelta(hours=1)):
+        late = END + timedelta(hours=1)
+        token = self._code(late)
+        with self._at(late):
             res = self._scan(token)
         self.assertEqual(res.status_code, 400)
         self.assertEqual(res.json()['error']['code'], 'validation_error')
         self.assertFalse(self.booking.attendee_ids)
 
     def test_scan_requires_name_and_identifier(self):
-        token = self._token()
+        token = self._code(START)
         with self._at(START):
             res = self.api_post('/api/v1/checkin/%s' % token, {'name': 'Budi'})
         self.assertEqual(res.status_code, 400)
@@ -106,9 +111,18 @@ class TestRoomBookingApiCheckin(ApiHttpCase):
         self.assertEqual(self._scan('tidak-ada').status_code, 404)
 
     def test_reset_invalidates_old_token(self):
-        old = self._token()
+        old = self.booking._checkin_code()
         self.api_login(self.owner)
         res = self.api_post('/api/v1/bookings/%d/qr/reset' % self.booking.id)
         self.assertEqual(res.status_code, 200, res.text)
         self.assertNotEqual(res.json()['data']['token'], old)
         self.assertEqual(self.api_get('/api/v1/checkin/%s' % old).status_code, 404)
+
+    def test_previous_code_is_accepted_once_and_older_ones_are_not(self):
+        code = self._code(START)
+        with self._at(START + timedelta(seconds=60)):
+            self.assertEqual(self.api_get('/api/v1/checkin/%s' % code).status_code, 200)
+        with self._at(START + timedelta(seconds=120)):
+            res = self.api_get('/api/v1/checkin/%s' % code)
+        self.assertEqual(res.status_code, 404)
+        self.assertEqual(res.json()['error']['code'], 'not_found')

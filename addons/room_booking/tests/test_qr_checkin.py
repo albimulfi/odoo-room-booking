@@ -29,24 +29,50 @@ class TestRoomBookingQrCheckin(TransactionCase):
         booking.write({'state': state})
         return booking
 
-    def test_token_is_created_once_and_found(self):
+    def test_secret_is_created_once_and_reset_invalidates_codes(self):
+        Booking = self.env['room.booking']
         booking = self._booking()
         self.assertFalse(booking.checkin_token)
-        booking._ensure_checkin_token()
-        token = booking.checkin_token
-        self.assertTrue(token)
-        booking._ensure_checkin_token()
-        self.assertEqual(booking.checkin_token, token)
-        self.assertEqual(self.env['room.booking']._find_by_checkin_token(token), booking)
+        code = booking._checkin_code(START)
+        secret = booking.checkin_token
+        self.assertTrue(secret)
+        self.assertEqual(booking._checkin_code(START), code)  # rahasia tidak dibuat ulang
+        self.assertEqual(booking.checkin_token, secret)
+        self.assertEqual(Booking._find_by_checkin_code(code, START), booking)
         booking._reset_checkin_token()
-        self.assertNotEqual(booking.checkin_token, token)
-        self.assertFalse(self.env['room.booking']._find_by_checkin_token(token))
+        self.assertNotEqual(booking._checkin_code(START), code)
+        self.assertFalse(Booking._find_by_checkin_code(code, START))  # kode lama tidak berlaku lagi
 
-    def test_unknown_or_empty_token_finds_nothing(self):
+    def test_unknown_or_malformed_code_finds_nothing(self):
         Booking = self.env['room.booking']
-        self.assertFalse(Booking._find_by_checkin_token('tidak-ada'))
-        self.assertFalse(Booking._find_by_checkin_token(False))
-        self.assertFalse(Booking._find_by_checkin_token('x' * 200))
+        booking = self._booking()
+        code = booking._checkin_code(START)
+        tampered = code[:-1] + ('0' if code[-1] != '0' else '1')
+        for bad in ('tidak-ada', False, 'x' * 200, '1-xyz', '99999999-' + 'a' * 20, tampered):
+            with self.subTest(code=bad):
+                self.assertFalse(Booking._find_by_checkin_code(bad, START))
+
+    def test_code_rotates_every_minute_and_the_previous_one_still_works(self):
+        Booking = self.env['room.booking']
+        booking = self._booking()
+        first = booking._checkin_code(START)
+        self.assertEqual(booking._checkin_code(START + timedelta(seconds=59)), first)
+        second = booking._checkin_code(START + timedelta(seconds=60))
+        self.assertNotEqual(second, first)
+        self.assertEqual(Booking._find_by_checkin_code(first, START + timedelta(seconds=60)), booking)
+        self.assertEqual(Booking._find_by_checkin_code(first, START + timedelta(seconds=119)), booking)
+        self.assertFalse(Booking._find_by_checkin_code(first, START + timedelta(seconds=120)))
+        self.assertFalse(Booking._find_by_checkin_code(second, START))  # kode jendela depan ditolak
+
+    def test_rotation_length_follows_the_parameter(self):
+        params = self.env['ir.config_parameter'].sudo()
+        booking = self._booking()
+        self.assertEqual(booking._checkin_seconds_left(START + timedelta(seconds=15)), 45)
+        params.set_param('room_booking.qr_rotation_seconds', '30')
+        self.assertEqual(booking._checkin_seconds_left(START + timedelta(seconds=10)), 20)
+        self.assertNotEqual(booking._checkin_code(START), booking._checkin_code(START + timedelta(seconds=30)))
+        params.set_param('room_booking.qr_rotation_seconds', '1')  # terlalu pendek: dibatasi 10 detik
+        self.assertEqual(booking._checkin_window(START)[1], 10)
 
     def test_window_status(self):
         booking = self._booking()
