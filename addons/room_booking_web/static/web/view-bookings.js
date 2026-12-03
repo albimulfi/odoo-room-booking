@@ -184,7 +184,8 @@ const ACTIONS = {
 
     function qrHtml(data) {
     return '<h2>QR check-in peserta</h2>' +
-      '<p class="muted">Bagikan QR atau tautan ini kepada peserta. Berlaku pukul ' +
+      '<p class="muted">Tampilkan QR ini di layar atau proyektor. Kode berganti otomatis tiap menit, jadi tautan ' +
+      'yang disalin hanya berlaku sebentar. Berlaku pukul ' +
       esc(RB.isoTime(data.opens_at)) + '–' + esc(RB.isoTime(data.closes_at)) +
       '. Peserta yang tidak bisa memindai dapat Anda catat manual di bawah.</p>' +
       '<div class="qr"><img src="' + esc(data.image_url) + '" width="240" height="240" ' +
@@ -209,6 +210,11 @@ const ACTIONS = {
       return;
     }
     box.innerHTML = qrHtml(data);
+    // Kode QR berganti tiap menit: muat ulang otomatis sebelum kedaluwarsa, selama panel ini masih tampil.
+    window.clearTimeout(box._qrTimer);
+    box._qrTimer = window.setTimeout(function () {
+      if (document.getElementById('qr-panel') === box) { loadQr(booking).catch(RB.handleError); }
+    }, Math.max(data.expires_in, 5) * 1000);
     document.getElementById('qr-copy').addEventListener('click', async function () {
       try {
         await navigator.clipboard.writeText(data.url);

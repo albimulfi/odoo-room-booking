@@ -374,17 +374,19 @@ class RoomBookingApi(http.Controller):
     # ------------------------------------------------------------------
     @staticmethod
     def _qr_payload(booking):
-        booking._ensure_checkin_token()
+        code = booking._checkin_code()
         base = request.env['ir.config_parameter'].sudo().get_param('room_booking.public_base_url') \
-            or request.httprequest.host_url
-        url = '%s/booking#/checkin/%s' % (base.rstrip('/'), booking.checkin_token)
+               or request.httprequest.host_url
+        url = '%s/booking#/checkin/%s' % (base.rstrip('/'), code)
         opens, closes = booking._qr_window()
         return {
             'booking_id': booking.id,
-            'token': booking.checkin_token,
+            'token': code,
             'url': url,
             'image_url': '/report/barcode?' + urlencode(
                 {'barcode_type': 'QR', 'value': url, 'width': 280, 'height': 280}),
+            'expires_in': booking._checkin_seconds_left(),
+            'rotates_every': booking._checkin_window()[1],
             'opens_at': format_datetime(opens),
             'closes_at': format_datetime(closes),
             'scanned': len(booking.attendee_ids.filtered(lambda a: a.source == 'qr')),
@@ -401,9 +403,11 @@ class RoomBookingApi(http.Controller):
 
     @staticmethod
     def _get_booking_by_token(token):
-        booking = request.env['room.booking']._find_by_checkin_token(token)
+        booking = request.env['room.booking']._find_by_checkin_code(token)
         if not booking:
-            raise ApiError('not_found', 'Tautan check-in tidak dikenali.', 404)
+            raise ApiError(
+                'not_found', 'Kode check-in tidak dikenali atau sudah kedaluwarsa. '
+                             'Pindai QR yang sedang tampil di layar.', 404)
         return booking
 
     @http.route(API_PREFIX + '/bookings/<int:booking_id>/qr', type='http', auth='public',

@@ -1,5 +1,9 @@
 import logging
 import secrets
+import calendar
+import hashlib
+import hmac as hmac_lib
+import re
 from datetime import date, timedelta
 
 from odoo import _, api, fields, models
@@ -18,6 +22,7 @@ LOCKING_STATES = ('approved',)
 MONTHLY_LIMIT_STATES = ('submitted', 'approved', 'done', 'no_show')
 CHECKIN_EARLY_MINUTES = 15
 DT_FORMAT = '%d/%m/%Y %H:%M'
+CHECKIN_CODE_RE = re.compile(r'^(\d{1,10})-([0-9a-f]{20})$')
 # Field yang hanya boleh diubah oleh method alur kerja (ajukan, setujui, tolak, check-in, dst.).
 WORKFLOW_FIELDS = {
     'state', 'approver_id', 'reject_reason', 'check_in_datetime',
@@ -575,12 +580,45 @@ class RoomBooking(models.Model):
             rec.sudo().checkin_token = secrets.token_urlsafe(16)
         return self
 
+    def _checkin_window(self, now=None):
+        """(nomor jendela, lama jendela dalam detik) untuk waktu `now` (UTC)."""
+        seconds = max(self._get_param_int('qr_rotation_seconds', 60), 10)
+        now = now or fields.Datetime.now()
+        return calendar.timegm(now.timetuple()) // seconds, seconds
+
+    def _checkin_seconds_left(self, now=None):
+        """Sisa detik sebelum kode yang sedang berlaku berganti."""
+        now = now or fields.Datetime.now()
+        seconds = self._checkin_window(now)[1]
+        return seconds - calendar.timegm(now.timetuple()) % seconds
+
+    def _checkin_signature(self, window):
+        self.ensure_one()
+        secret = self.env['ir.config_parameter'].sudo().get_param('database.secret') or ''
+        message = '%s:%s:%s' % (self.id, self.checkin_token, window)
+        return hmac_lib.new(secret.encode(), message.encode(), hashlib.sha256).hexdigest()[:20]
+
+    def _checkin_code(self, now=None):
+        """Kode yang ditampilkan di QR: '<id>-<tanda tangan>'. Berganti tiap qr_rotation_seconds."""
+        self.ensure_one()
+        self._ensure_checkin_token()
+        return '%s-%s' % (self.id, self._checkin_signature(self._checkin_window(now)[0]))
+
     @api.model
-    def _find_by_checkin_token(self, token):
-        """Cari booking dari token. Hasilnya sudo karena pemindai tidak perlu login."""
-        if not token or len(token) > 64:
+    def _find_by_checkin_code(self, code, now=None):
+        """Booking untuk kode yang masih berlaku (jendela sekarang atau satu jendela sebelumnya).
+        Hasilnya sudo karena pemindai bukan pemilik booking."""
+        match = CHECKIN_CODE_RE.match(code or '')
+        if not match:
             return self.browse()
-        return self.sudo().search([('checkin_token', '=', token)], limit=1)
+        booking = self.sudo().browse(int(match.group(1))).exists()
+        if not booking or not booking.checkin_token:
+            return self.browse()
+        window = booking._checkin_window(now)[0]
+        for candidate in (window, window - 1):
+            if hmac_lib.compare_digest(match.group(2), booking._checkin_signature(candidate)):
+                return booking
+        return self.browse()
 
     def _qr_window(self):
         """(buka, tutup): sama dengan jendela check-in pemohon."""
