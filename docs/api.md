@@ -59,6 +59,11 @@ diajukan tidak meninggalkan draf.
 | POST | `/bookings/<id>/qr/reset` | |
 
 `GET /checkin/<kode>` dan `POST /checkin/<kode>` wajib login (401 bila belum). `GET` mengembalikan info acara,
+Ruangan dapat memeriksa lokasi peserta (pengaturan **Wajib di lokasi saat check-in**, default mati). `GET` memuat
+`geo_required`. Bila `true`, `POST` harus menyertakan `latitude`, `longitude`, dan `accuracy` (meter, opsional).
+Server menolak (`400`, `validation_error`) bila lokasi tidak dikirim, berada di luar radius ruangan, atau akurasinya
+lebih buruk dari 2 x radius. Koordinat yang tidak masuk akal ditolak dengan `invalid_parameter`. Koordinat tidak
+disimpan. Ruangan yang mematikan pemeriksaan ini mengabaikan koordinat yang dikirim.
 `status` jendela check-in (`open`, `not_yet`, `closed`, `unavailable`), dan `you` (nama dan NIM / NIP akun yang
 login). `POST` mencatat kehadiran akun yang login: nama dan NIM / NIP **diambil dari akun**, `source` selalu `qr`,
 dan isian `name`, `identifier`, atau `source` dari klien diabaikan. Akun tanpa NIM / NIP ditolak (`400`,
@@ -80,6 +85,7 @@ dan `facilities` untuk mengisi formulir.
 | GET | `/rooms/<id>/slots` | Slot terisi tanpa data pemesan. `date_from`, `date_to` (bawaan 7 hari, maks 62 hari). Setiap item punya `status`: `approved` (Terisi), `submitted` (Menunggu persetujuan, tidak mengunci slot), atau `class` (jadwal kuliah rutin, dengan `title` berisi keterangan kuliah) |
 
 hanya booking Disetujui yang membuat ruangan dianggap terisi
+
 ## Booking
 
 | Metode | Path | Keterangan |

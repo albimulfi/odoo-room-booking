@@ -13,8 +13,9 @@
 4. Pengelola ruangan menerima tugas, lalu menyetujui atau menolak (dengan alasan). Ruangan tanpa pengelola dapat diproses Approver mana pun.
 5. Hari-H, pemohon check-in. Jika 15 menit setelah mulai tidak check-in, status menjadi Tidak Hadir dan slot dilepas.
 6. Peserta check-in dengan memindai QR yang ditampilkan pemohon di layar atau proyektor. QR berganti tiap menit dan peserta wajib login; nama dan NIM / NIP tercatat dari akun. Peserta tanpa akun atau tanpa NIM / NIP dicatat manual oleh pemohon.
-7. Kehadiran peserta dicatat.
-8. Seluruh data masuk laporan.
+7. Admin Fasilitas dapat mewajibkan peserta berada di sekitar ruangan saat check-in (lintang, bujur, dan radius diisi di data ruangan; bawaannya mati). Pemeriksaan ini mencegah check-in dari tempat jauh, tetapi tidak kebal pemalsuan lokasi, dan di server produksi butuh HTTPS.
+8. Kehadiran peserta dicatat.
+9. Seluruh data masuk laporan.
 
 ## Aturan 
 1. Ruangan tanpa penanggung jawab tidak bisa diajukan, hanya penanggung jawab ruangan atau Admin Fasilitas yang memproses, dan memproses booking milik sendiri hanya boleh Admin Fasilitas.
