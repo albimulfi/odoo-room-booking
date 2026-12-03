@@ -22,6 +22,28 @@
     RB.go('#/login');
   }
 
+    // Ambil lokasi perangkat. Hanya dipanggil bila ruangan memeriksa lokasi.
+  function locate() {
+    return new Promise(function (resolve, reject) {
+      if (!navigator.geolocation) {
+        reject(new Error('Browser ini tidak mendukung lokasi. Gunakan browser lain, ' +
+          'atau minta pemohon mencatat kehadiran Anda secara manual.'));
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(function (position) {
+        resolve({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+        });
+      }, function (error) {
+        reject(new Error(error.code === 1
+          ? 'Izin lokasi ditolak. Izinkan lokasi untuk situs ini di pengaturan browser, lalu coba lagi.'
+          : 'Lokasi Anda belum bisa ditentukan. Nyalakan GPS atau pindah ke tempat terbuka, lalu coba lagi.'));
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    });
+  }
+
   function loginHtml() {
     return '<section class="card"><h1>Masuk untuk check-in</h1>' +
       '<p>Check-in memakai akun kampus Anda, supaya nama dan NIM / NIP tercatat otomatis.</p>' +
@@ -29,12 +51,20 @@
       '</section>';
   }
 
-  function confirmHtml(you) {
+    function confirmHtml(you, geoRequired) {
     if (!you.identifier) {
       return '<p class="warn">Akun Anda belum memiliki NIM / NIP, jadi kehadiran belum bisa dicatat. ' +
         'Hubungi Admin Fasilitas, atau minta pemohon mencatat kehadiran Anda secara manual.</p>';
     }
+    if (geoRequired && !window.isSecureContext) {
+      return '<p class="warn">Check-in di ruangan ini memeriksa lokasi, yang hanya bisa dipakai lewat ' +
+        'sambungan aman (HTTPS). Hubungi Admin Fasilitas, atau minta pemohon mencatat kehadiran Anda secara manual.</p>';
+    }
     return '<p>Anda akan tercatat sebagai <strong>' + esc(you.name) + '</strong> (' + esc(you.identifier) + ').</p>' +
+      (geoRequired
+        ? '<p class="muted small">Ruangan ini memeriksa lokasi Anda saat check-in. ' +
+          'Lokasi hanya dipakai untuk mengukur jarak ke ruangan dan tidak disimpan.</p>'
+        : '') +
       '<div class="actions"><button class="btn primary" type="button" id="checkin-button">Saya hadir</button></div>' +
       '<p class="error" id="checkin-error" role="alert" hidden></p>';
   }
@@ -77,7 +107,7 @@
     }
     const open = info.status === 'open';
     RB.setView('<section class="card"><h1>Check-in peserta</h1>' + summaryHtml(info) +
-      (open ? confirmHtml(info.you) : '<p class="warn">' + esc(MESSAGES[info.status] || MESSAGES.unavailable) + '</p>') +
+      (open ? confirmHtml(info.you, info.geo_required) : '<p class="warn">' + esc(MESSAGES[info.status] || MESSAGES.unavailable) + '</p>') +
       '</section>');
     const button = document.getElementById('checkin-button');
     if (!open || !button) { return; }
@@ -87,7 +117,12 @@
       errorEl.hidden = true;
       button.disabled = true;
       try {
-        const result = await RB.api.post('/checkin/' + encodeURIComponent(code), {});
+        let location = {};
+        if (info.geo_required) {
+          button.textContent = 'Mencari lokasi…';
+          location = await locate();
+        }
+        const result = await RB.api.post('/checkin/' + encodeURIComponent(code), location);
         showDone(info, result);
       } catch (error) {
         if (error.status === 401) {
@@ -95,6 +130,7 @@
           goToLogin();
           return;
         }
+        button.textContent = 'Saya hadir';
         button.disabled = false;
         errorEl.textContent = error.message;
         errorEl.hidden = false;
