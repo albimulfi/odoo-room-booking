@@ -85,9 +85,14 @@ def api_endpoint(login_required=True):
                     return json_error(
                         'slot_conflict',
                         'Ruangan baru saja dipesan pada waktu tersebut. Silakan pilih waktu lain.', 409)
-                if exc.pgcode == '23505':  # unique_violation, mis. NIM ganda pada satu booking
+                if exc.pgcode == '23505':  # unique_violation
+                    constraint = getattr(getattr(exc, 'diag', None), 'constraint_name', None) or ''
+                    if constraint.endswith('attendee_seq_unique'):
+                        # dua peserta berebut nomor urut terakhir; permintaan berikutnya melihat data baru
+                        return json_error(
+                            'busy', 'Banyak peserta mencatat kehadiran bersamaan. Silakan coba lagi.', 409)
                     return json_error(
-                        'duplicate', 'Data yang sama sudah ada (misalnya NIM / ID peserta sudah tercatat).', 409)
+                        'duplicate', 'Peserta ini sudah tercatat hadir (NIM / ID atau nama yang sama).', 409)
                 _logger.exception('IntegrityError pada API room_booking')
                 return json_error('server_error', 'Terjadi kesalahan pada server.', 500)
             except Exception:
