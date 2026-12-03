@@ -22,6 +22,20 @@
     RB.go('#/login');
   }
 
+    const wait = function (ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); };
+
+  // Dua peserta yang mencatat hadir bersamaan bisa saling mendahului; satu kali coba ulang biasanya cukup.
+  async function submitCheckin(code, location) {
+    const path = '/checkin/' + encodeURIComponent(code);
+    try {
+      return await RB.api.post(path, location);
+    } catch (error) {
+      if (error.code !== 'busy') { throw error; }
+      await wait(700);
+      return RB.api.post(path, location);
+    }
+  }
+
     // Ambil lokasi perangkat. Hanya dipanggil bila ruangan memeriksa lokasi.
   function locate() {
     return new Promise(function (resolve, reject) {
@@ -122,7 +136,7 @@
           button.textContent = 'Mencari lokasi…';
           location = await locate();
         }
-        const result = await RB.api.post('/checkin/' + encodeURIComponent(code), location);
+        const result = await submitCheckin(code, location);
         showDone(info, result);
       } catch (error) {
         if (error.status === 401) {
