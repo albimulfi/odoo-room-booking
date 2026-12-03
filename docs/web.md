@@ -14,6 +14,14 @@ dan hanya memakai API `/api/v1` (lihat `api.md`), sehingga aturan bisnis sama de
 | `#/new?room=..&date=..&from=..&to=..&n=..` atau `#/new?again=<id booking>` | Formulir booking baru; `again` menyalin booking lama (tanggal diusulkan minggu berikutnya) | `GET /bookings/<id>`, `GET /rooms/<id>`, `POST /bookings` || `#/bookings/<id>` | Detail, ajukan, batalkan, check-in, kehadiran peserta | `GET /bookings/<id>`, `POST .../submit`, `.../cancel`, `.../check-in`, `GET/POST/DELETE .../attendees` |
 |`#/checkin/<token>`|
 
+### Layar proyektor (`#/bookings/<id>/display`)
+
+Dibuka dari tombol **Tampilkan di layar** pada booking yang sudah disetujui. Halaman ini menampilkan QR check-in
+berukuran besar, hitung mundur sampai kode berganti, jumlah peserta hadir, dan nama peserta terbaru (tanpa NIM,
+karena layar dilihat semua orang di ruangan). QR diambil ulang saat hitungan habis dan daftar peserta diperbarui tiap
+5 detik. Tombol **Layar penuh** memakai Fullscreen API dan meminta layar tetap menyala (Wake Lock, hanya di HTTPS
+atau localhost). Pembaruan berhenti otomatis saat halaman ditutup.
+
 ## Struktur berkas (addons/room_booking_web/static/web/)
 
 `api.js` (pemanggil API) → `core.js` (router, tampilan, notifikasi) → `util.js` (tanggal, alamat)
