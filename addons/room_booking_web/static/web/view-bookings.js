@@ -132,6 +132,9 @@ const ACTIONS = {
     if (booking.can_add_to_calendar) {
       buttons.push('<a class="btn" href="/api/v1/bookings/' + booking.id + '/ics" download>Tambah ke kalender</a>');
     }
+    if (booking.can_record_attendance) {
+      buttons.push('<a class="btn" href="#/bookings/' + booking.id + '/display">Tampilkan di layar</a>');
+    }
 
     return '<p><a href="#/bookings">‹ Booking Saya</a></p>' +
       '<section class="card"><div class="room-head"><div><h1>' + esc(booking.purpose) + '</h1>' +

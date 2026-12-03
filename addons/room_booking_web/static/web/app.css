@@ -181,3 +181,33 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .wk-swatch--class { background: #5b6b7b; }
 /* Catatan di atas formulir (mis. booking ulang) */
 .notice { margin: 8px 0 14px; padding: 8px 12px; border-radius: 8px; background: #e6f1ef; color: var(--text); font-size: 14px; }
+/* Layar proyektor (QR check-in) */
+.display {
+  position: fixed; inset: 0; z-index: 50; overflow: auto;
+  background: var(--chrome); color: #fff;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4vmin; padding: 4vmin;
+}
+.display-qr { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vmin; }
+.display-qr img {
+  width: min(80vh, 44vw); height: auto; aspect-ratio: 1;
+  background: #fff; padding: 2vmin; border-radius: 12px;
+}
+.display-timer { width: min(80vh, 44vw); height: 8px; background: rgba(255, 255, 255, .25); border-radius: 4px; overflow: hidden; }
+.display-bar { height: 100%; width: 100%; background: var(--accent); transition: width 1s linear; }
+.display-count { margin: 0; font-size: clamp(1rem, 2.4vmin, 1.6rem); }
+.display-side { display: flex; flex-direction: column; justify-content: center; gap: 1.6vmin; min-width: 0; }
+.display-side h1 { margin: 0; font-size: clamp(1.6rem, 5.5vmin, 3.6rem); line-height: 1.15; }
+.display-room, .display-when { margin: 0; font-size: clamp(1.1rem, 2.8vmin, 2rem); }
+.display-steps { margin: 0; font-size: clamp(1rem, 2.4vmin, 1.6rem); color: rgba(255, 255, 255, .85); }
+.display-present { margin: 0; font-size: clamp(1.2rem, 3vmin, 2.2rem); }
+.display-present strong { font-size: 1.7em; color: var(--accent); }
+.display-names { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: clamp(1rem, 2.4vmin, 1.6rem); }
+.display-names li { background: rgba(255, 255, 255, .14); padding: 4px 14px; border-radius: 999px; }
+.display-names .display-more { background: none; padding-left: 0; color: rgba(255, 255, 255, .7); }
+.display .error { color: #ffd2cf; }
+.display .actions { margin-top: 1vmin; }
+@media (max-width: 760px) {
+  .display { grid-template-columns: 1fr; }
+  .display-qr img, .display-timer { width: min(80vw, 50vh); }
+}
+@media (prefers-reduced-motion: reduce) { .display-bar { transition: none; } }
