@@ -53,6 +53,18 @@
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
                     </group>
+                    <group string="Check-in berbasis lokasi (GPS)">
+                        <field name="checkin_geo_required"/>
+                        <field name="latitude" invisible="not checkin_geo_required" required="checkin_geo_required"/>
+                        <field name="longitude" invisible="not checkin_geo_required" required="checkin_geo_required"/>
+                        <field name="geo_radius" invisible="not checkin_geo_required"/>
+                    </group>
+                    <div class="text-muted" invisible="not checkin_geo_required">
+                        Ambil koordinat dari Google Maps: klik kanan pada ruangan, lalu salin dua angka pertama
+                        (lintang, bujur). Peserta hanya bisa check-in bila perangkatnya berada dalam radius ini.
+                        Fitur ini mencegah check-in dari tempat jauh, tetapi bukan pengaman mutlak: lokasi dari
+                        browser dapat dipalsukan. Di server produksi, situs harus memakai HTTPS.
+                    </div>
                     <group string="Fasilitas">
                         <field name="facility_tag_ids" widget="many2many_tags" options="{'color_field': 'color'}" nolabel="1"/>
                     </group>

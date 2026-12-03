@@ -9,7 +9,7 @@ from ..models.room_room import ROOM_TYPES
 from ..tools import ical
 from .api_base import (
     ApiError, api_endpoint, format_datetime, get_int, get_int_list,
-    get_json_body, json_ok, parse_datetime, require_json_content_type)
+    get_json_body, json_ok, parse_datetime, require_json_content_type, get_location)
 from .serializers import CALENDAR_STATES, attendee_to_dict, booking_to_dict, booking_to_event, room_to_dict
 
 API_VERSION = '1'
@@ -437,6 +437,7 @@ class RoomBookingApi(http.Controller):
             'start': format_datetime(booking.start_datetime),
             'end': format_datetime(booking.end_datetime),
             'status': booking._qr_window_status(),
+            'geo_required': booking.room_id.checkin_geo_required,
             'you': {'name': user.name, 'identifier': user.sudo().room_campus_number or None},
         })
 
@@ -444,9 +445,10 @@ class RoomBookingApi(http.Controller):
                 methods=['POST'], csrf=False)
     @api_endpoint()
     def checkin_submit(self, token):
-        get_json_body()  # wajib JSON (pengaman CSRF); isinya diabaikan: identitas dari akun yang login
+        body = get_json_body()  # identitas dari akun yang login; hanya lokasi yang dibaca dari body
+        location = get_location(body)
         booking = self._get_booking_by_token(token)
-        attendee, already = booking._register_qr_attendee(request.env.user)
+        attendee, already = booking._register_qr_attendee(request.env.user, location=location)
         return json_ok({
             'name': attendee.name,
             'identifier': attendee.identifier,

@@ -1,5 +1,6 @@
 import functools
 import logging
+import math
 from datetime import datetime
 
 import pytz
@@ -157,3 +158,22 @@ def get_int_list(params, name):
         return [int(part) for part in str(raw).split(',') if part.strip()]
     except ValueError:
         raise ApiError('invalid_parameter', 'Parameter %s harus berupa daftar angka dipisah koma.' % name)
+
+
+def get_location(body):
+    """Koordinat opsional dari body check-in. None bila tidak dikirim; error 400 bila tidak masuk akal."""
+    lat, lon, accuracy = body.get('latitude'), body.get('longitude'), body.get('accuracy')
+    if lat is None and lon is None:
+        return None
+
+    def number(value, name, low, high):
+        if (isinstance(value, bool) or not isinstance(value, (int, float))
+                or not math.isfinite(value) or not low <= value <= high):
+            raise ApiError('invalid_parameter', 'Koordinat tidak valid: %s.' % name)
+        return float(value)
+
+    return {
+        'latitude': number(lat, 'latitude', -90, 90),
+        'longitude': number(lon, 'longitude', -180, 180),
+        'accuracy': None if accuracy is None else number(accuracy, 'accuracy', 0, 1e7),
+    }

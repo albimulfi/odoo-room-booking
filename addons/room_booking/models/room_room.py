@@ -40,6 +40,13 @@ class RoomRoom(models.Model):
     active = fields.Boolean(default=True)
     company_id = fields.Many2one('res.company', string='Perusahaan', default=lambda self: self.env.company)
     booking_count = fields.Integer(string='Jumlah Booking', compute='_compute_booking_count')
+    checkin_geo_required = fields.Boolean(
+        string='Wajib di lokasi saat check-in', default=False,
+        help="Bila dinyalakan, peserta hanya bisa check-in lewat QR saat perangkatnya berada dalam radius "
+             "ruangan. Butuh HTTPS di server produksi. Koordinat peserta tidak disimpan.")
+    latitude = fields.Float(string='Lintang', digits=(9, 6))
+    longitude = fields.Float(string='Bujur', digits=(9, 6))
+    geo_radius = fields.Integer(string='Radius (meter)', default=100)
 
     _sql_constraints = [
         ('code_unique', 'unique(code)', 'Kode ruangan harus unik.'),
@@ -60,6 +67,20 @@ class RoomRoom(models.Model):
         for rec in self:
             if not (0.0 <= rec.opening_hour < rec.closing_hour <= 24.0):
                 raise ValidationError(_("Jam buka harus lebih awal dari jam tutup (rentang 00:00 - 24:00)."))
+
+    @api.constrains('checkin_geo_required', 'latitude', 'longitude', 'geo_radius')
+    def _check_geo_settings(self):
+        for rec in self:
+            if not rec.checkin_geo_required:
+                continue
+            valid_point = (-90.0 <= rec.latitude <= 90.0 and -180.0 <= rec.longitude <= 180.0
+                           and (rec.latitude or rec.longitude))
+            if not valid_point:
+                raise ValidationError(_(
+                    "Isi lintang dan bujur ruangan %s dengan koordinat yang benar "
+                    "(lintang -90 sampai 90, bujur -180 sampai 180).") % rec.name)
+            if not 10 <= rec.geo_radius <= 2000:
+                raise ValidationError(_("Radius check-in harus antara 10 dan 2000 meter."))
 
     def _is_open_between(self, start_dt, end_dt):
         """True jika rentang waktu (UTC) berada pada hari yang sama dan di dalam

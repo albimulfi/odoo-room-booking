@@ -10,6 +10,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import plaintext2html
 from ..tools import campus_time
+from ..tools import geo
 from .res_users import CAMPUS_ROLES
 from .room_class_schedule import WEEKDAYS, hhmm
 _logger = logging.getLogger(__name__)
@@ -638,7 +639,31 @@ class RoomBooking(models.Model):
             return 'closed'
         return 'open'
 
-    def _register_qr_attendee(self, user, now=None):
+    def _check_checkin_location(self, location):
+        """Bila ruangan mewajibkan lokasi, pastikan peserta ada dalam radius ruangan.
+        `location` = {'latitude', 'longitude', 'accuracy'} atau None. Koordinat tidak disimpan."""
+        self.ensure_one()
+        room = self.room_id
+        if not room.checkin_geo_required:
+            return
+        if not location:
+            raise ValidationError(_(
+                "Ruangan ini memeriksa lokasi saat check-in. Izinkan akses lokasi di browser Anda, lalu coba lagi."))
+        radius = room.geo_radius
+        accuracy = location.get('accuracy')
+        if accuracy is not None and accuracy > radius * 2:
+            raise ValidationError(_(
+                "Lokasi Anda kurang akurat (sekitar %s m). Nyalakan GPS atau pindah ke tempat terbuka, "
+                "lalu coba lagi.") % round(accuracy))
+        distance = geo.distance_m(
+            room.latitude, room.longitude, location['latitude'], location['longitude'])
+        if distance > radius:
+            raise ValidationError(_(
+                "Anda berada sekitar %(distance)s m dari ruangan. "
+                "Check-in hanya bisa dilakukan dalam radius %(radius)s m.") % {
+                                      'distance': round(distance), 'radius': radius})
+
+    def _register_qr_attendee(self, user, now=None, location=None):
         """Catat kehadiran `user` dari pindai QR. Nama dan NIM / NIP diambil dari akunnya, bukan dari kiriman
         peserta. Mengembalikan (peserta, sudah_tercatat)."""
         self.ensure_one()
@@ -660,6 +685,7 @@ class RoomBooking(models.Model):
         existing = self.attendee_ids.filtered(lambda a: a.user_id == user or a.identifier == identifier)
         if existing:
             return existing[0], True
+        self._check_checkin_location(location)
         attendee = self.env['room.booking.attendee'].sudo().create({
             'booking_id': self.id, 'name': user.name, 'identifier': identifier,
             'user_id': user.id, 'source': 'qr'})
