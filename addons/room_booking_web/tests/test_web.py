@@ -21,3 +21,6 @@ class TestRoomBookingWebShell(HttpCase):
 
     def test_schedule_page_script_is_in_the_shell(self):
         self.assertIn('view-schedule.js', self.url_open('/booking').text)
+
+    def test_display_page_script_is_in_the_shell(self):
+        self.assertIn('view-display.js', self.url_open('/booking').text)
