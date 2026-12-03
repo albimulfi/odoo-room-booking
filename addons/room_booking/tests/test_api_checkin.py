@@ -214,3 +214,19 @@ class TestRoomBookingApiCheckin(ApiHttpCase):
         with self._at(START):
             res = self._scan(self._code(START), latitude=LAT + 5, longitude=LON, accuracy=10)
         self.assertEqual(res.status_code, 201, res.text)
+
+    def test_losing_a_simultaneous_check_in_gets_a_retryable_answer(self):
+        # Peserta lain sudah memakai nomor urut 1. Patch membuat peserta ini ikut memilih nomor 1,
+        # persis seperti dua permintaan serentak yang sama-sama melihat data lama.
+        self.env['room.booking.attendee'].create({
+            'booking_id': self.booking.id, 'name': 'Sudah Hadir', 'identifier': '9099001'})
+        self.api_login(self.guest)
+        attendee_model = type(self.env['room.booking.attendee'])
+        with self._at(START), patch.object(attendee_model, '_first_free_seq', return_value=1):
+            res = self._scan(self._code(START))
+        self.assertEqual(res.status_code, 409, res.text)
+        self.assertEqual(res.json()['error']['code'], 'busy')
+        self.assertEqual(len(self.booking.attendee_ids), 1)
+        with self._at(START):    # permintaan berikutnya melihat data terbaru dan berhasil
+            retry = self._scan(self._code(START))
+        self.assertEqual(retry.status_code, 201, retry.text)

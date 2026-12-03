@@ -1,5 +1,6 @@
 from . import test_dashboard
 from . import test_attendance
+from . import test_attendee_integrity
 from . import test_api
 from . import test_api_rooms
 from . import test_api_bookings

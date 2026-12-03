@@ -76,10 +76,22 @@ class TestRoomBookingApiAttendance(ApiHttpCase):
         booking = self._booking()
         self.api_login(self.user)
         self.assertEqual(self._add(booking, name='').status_code, 400)
-        self.assertEqual(self._add(booking, source='ngawur').status_code, 400)
-        res = self._add(booking, source='qr', identifier='QR1')
-        self.assertEqual(res.status_code, 201)
-        self.assertEqual(res.json()['data']['attendee']['source'], 'qr')
+
+    def test_client_cannot_choose_the_source(self):
+        booking = self._booking()
+        self.api_login(self.user)
+        for index, source in enumerate(('qr', 'card', 'ngawur')):
+            res = self._add(booking, name='P%d' % index, identifier='S%d' % index, source=source)
+            self.assertEqual(res.status_code, 201, res.text)
+            self.assertEqual(res.json()['data']['attendee']['source'], 'manual')
+
+    def test_same_name_without_number_is_rejected(self):
+        booking = self._booking()
+        self.api_login(self.user)
+        self.assertEqual(self._add(booking, name='Tamu', identifier='').status_code, 201)
+        res = self._add(booking, name=' tamu ', identifier='')
+        self.assertEqual(res.status_code, 400, res.text)
+        self.assertEqual(res.json()['error']['code'], 'validation_error')
 
     def test_other_user_cannot_see_or_add(self):
         booking = self._booking()
