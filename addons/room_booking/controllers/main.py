@@ -339,15 +339,11 @@ class RoomBookingApi(http.Controller):
         name = (body.get('name') or '').strip()
         if not name:
             raise ApiError('missing_field', 'name wajib diisi.')
-        Attendee = request.env['room.booking.attendee']
-        source = body.get('source') or 'manual'
-        if source not in dict(Attendee._fields['source'].selection):
-            raise ApiError('invalid_parameter', 'source harus salah satu dari: manual, qr, card.')
-        attendee = Attendee.create({
+        attendee = request.env['room.booking.attendee'].create({
             'booking_id': booking.id,
             'name': name,
             'identifier': (body.get('identifier') or '').strip() or False,
-            'source': source,
+            'source': 'manual',  # ditentukan server; `source` kiriman klien diabaikan
         })
         return json_ok({
             'attendee': attendee_to_dict(attendee),
