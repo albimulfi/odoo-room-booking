@@ -72,11 +72,8 @@ total booking, jam terpakai, maupun okupansi booking.
 
 Tipe **Peralatan** dan **Kendaraan** adalah barang: dipinjam, bukan ditempati. Semua tipe lain adalah ruangan.
 
-- **Okupansi** (hari ini dan jam kuliah) hanya menghitung ruangan: jam ruangan terpakai dibagi jam buka semua ruangan
-  aktif.
-- **Barang** dihitung sebagai jumlah peminjaman (booking Disetujui dan Selesai): `now.item_loans` (hari ini),
-  `stats.item_loans` (periode), dan `items` (barang paling sering dipinjam).
-- Panel ruangan paling sering dipakai, keterisian kapasitas, serta jam per jenis pemohon dan per organisasi hanya
-  menghitung jam ruangan, supaya jam peminjaman barang tidak tercampur dengan jam ruangan.
-
-Daftar tipe yang dianggap barang ada di `ITEM_ROOM_TYPES` pada `room_booking/models/room_room.py`.
+- **Okupansi** (hari ini dan jam kuliah) hanya menghitung ruangan: jam ruangan terpakai dibagi jam buka semua ruangan aktif.
+- **Barang** dihitung sebagai jumlah peminjaman (booking Disetujui dan Selesai): `now.item_loans` (hari ini), `stats.item_loans` (periode), dan `items` (barang paling sering dipinjam).
+- Panel ruangan paling sering dipakai, keterisian kapasitas, serta jam per jenis pemohon dan per organisasi hanya menghitung jam ruangan, supaya jam peminjaman barang tidak tercampur dengan jam ruangan.
+- Daftar tipe yang dianggap barang ada di `ITEM_ROOM_TYPES` pada `room_booking/models/room_room.py`. 
+- Di tampilan, barang muncul sebagai kartu **Peminjaman barang hari ini** dan **Peminjaman barang** (periode), serta panel **Peralatan dan kendaraan paling sering dipinjam** (jumlah peminjaman, bukan jam).
