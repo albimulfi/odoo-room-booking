@@ -61,7 +61,8 @@ class RoomBookingBoard(models.AbstractModel):
         in_period = [('start_datetime', '>=', start), ('start_datetime', '<', end)]
 
         # Angka "saat ini" memakai ulang rumus Kondisi Hari Ini, supaya tidak ada dua definisi.
-        dash = self.env['room.booking.dashboard'].create({})
+        # new(): record virtual di memori, tidak ada baris yang ditulis ke database tiap dashboard dibuka.
+        dash = self.env['room.booking.dashboard'].new({})
         # Jam kuliah rutin dihitung terpisah dari booking kegiatan. Bulan berjalan hanya sampai akhir hari ini.
         class_end = min(end, dash._bounds()[2]) if period == 'month' else end
         all_room_ids = self.env['room.room'].search([]).ids
@@ -79,7 +80,9 @@ class RoomBookingBoard(models.AbstractModel):
             'hours': round(hours, 1),
         } for room, nbr, hours in Report._read_group(
             used, ['room_id'], ['nbr:sum', 'hours:sum'], order='hours:sum desc', limit=TOP_ROOMS)]
-        usages = [value for value in Report.search(used).mapped('capacity_usage') if value]
+        usage_rows = Report._read_group(used + [('capacity_usage', '>', 0)], [], ['capacity_usage:avg'])
+        # Tanpa baris yang cocok, Odoo mengembalikan False untuk avg; dashboard memakai None = "belum ada data".
+        avg_usage = (usage_rows[0][0] if usage_rows else None) or None
 
         # Pemakaian per jenis pemohon: tiga jenis tetap tampil walau nol; "Lainnya" hanya bila ada
         by_role = {role or False: (int(nbr), hours) for role, nbr, hours in Report._read_group(
@@ -124,7 +127,7 @@ class RoomBookingBoard(models.AbstractModel):
                 'done': done,
                 'no_show': no_show,
                 'attendance_rate': done / (done + no_show) if (done + no_show) else None,
-                'avg_usage': sum(usages) / len(usages) if usages else None,
+                'avg_usage': avg_usage,
                 'class_hours': round(class_hours, 1),
             },
             'states': [{'state': key, 'label': label, 'count': counts.get(key, 0)} for key, label in REPORT_STATES],
