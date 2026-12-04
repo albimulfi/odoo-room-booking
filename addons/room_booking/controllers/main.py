@@ -9,7 +9,7 @@ from ..models.room_room import ROOM_TYPES
 from ..tools import ical
 from .api_base import (
     ApiError, api_endpoint, format_datetime, get_int, get_int_list,
-    get_json_body, json_ok, parse_datetime, require_json_content_type, get_location)
+    get_json_body, json_ok, parse_datetime, require_json_content_type, get_location, login_database)
 from .serializers import CALENDAR_STATES, attendee_to_dict, booking_to_dict, booking_to_event, room_to_dict
 
 API_VERSION = '1'
@@ -66,9 +66,7 @@ class RoomBookingApi(http.Controller):
         password = body.get('password') or ''
         if not login or not password:
             raise ApiError('missing_credentials', 'Login dan password wajib diisi.')
-        db = request.db or body.get('db')
-        if not db:
-            raise ApiError('no_database', 'Database tidak ditentukan.')
+        db = login_database(request.db)  # `db` dari klien sengaja diabaikan
         try:
             uid = request.session.authenticate(db, login, password)
         except AccessDenied:

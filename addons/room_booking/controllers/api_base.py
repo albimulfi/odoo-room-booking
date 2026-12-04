@@ -1,6 +1,7 @@
 import functools
 import logging
 import math
+import re
 from datetime import datetime
 
 import pytz
@@ -72,10 +73,10 @@ def api_endpoint(login_required=True):
                 return json_error(exc.code, exc.message, exc.status)
             except AccessError as exc:
                 request.env.cr.rollback()
-                return json_error('forbidden', str(exc), 403)
-            except MissingError as exc:
+                return json_error('forbidden', safe_access_message(exc), 403)
+            except MissingError:
                 request.env.cr.rollback()
-                return json_error('not_found', str(exc), 404)
+                return json_error('not_found', 'Data tidak ditemukan.', 404)
             except UserError as exc:   # termasuk ValidationError (kapasitas, jam operasional, bentrok, dst.)
                 request.env.cr.rollback()
                 return json_error('validation_error', str(exc), 400)
@@ -182,3 +183,30 @@ def get_location(body):
         'longitude': number(lon, 'longitude', -180, 180),
         'accuracy': None if accuracy is None else number(accuracy, 'accuracy', 0, 1e7),
     }
+
+GENERIC_ACCESS_MESSAGE = 'Anda tidak memiliki akses ke data atau aksi ini.'
+
+# Pesan bawaan Odoo (berbahasa Inggris) memuat nama model teknis, nama grup, dan id. Jangan dikirim ke klien.
+_TECHNICAL_ACCESS_MARKERS = re.compile(
+    r"\([a-z0-9_]+(?:\.[a-z0-9_]+)+\)"        # nama model dalam kurung, mis. (room.booking)
+    r"|contact your administrator|security restrictions|following groups|document type|\(id=|\buser:",
+    re.IGNORECASE)
+
+
+def safe_access_message(exc):
+    """Pesan buatan kita (Indonesia) lewat apa adanya; pesan teknis bawaan Odoo diganti pesan umum
+    dan aslinya dicatat di log server."""
+    message = str(exc)
+    if _TECHNICAL_ACCESS_MARKERS.search(message):
+        _logger.info('AccessError disamarkan pada API: %s', message)
+        return GENERIC_ACCESS_MESSAGE
+    return message
+
+
+def login_database(request_db):
+    """Database untuk login API: hanya yang sudah dipilih server (dbfilter). `db` kiriman klien diabaikan,
+    supaya endpoint ini tidak bisa dipakai menebak password di database lain atau mencari nama database."""
+    if not request_db:
+        raise ApiError(
+            'no_database', 'Server belum dikunci ke satu database. Atur dbfilter pada konfigurasi Odoo.')
+    return request_db
