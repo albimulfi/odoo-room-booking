@@ -3,6 +3,7 @@ from datetime import timedelta
 from odoo import _, api, fields, models
 
 from ..tools import campus_time
+from .room_room import ITEM_ROOM_TYPES
 
 COUNTED_STATES = ('submitted', 'approved', 'done', 'no_show')
 
@@ -18,9 +19,17 @@ class RoomBookingDashboard(models.TransientModel):
     pending_count = fields.Integer(string='Perlu Diproses', compute='_compute_stats')
     no_show_month = fields.Integer(string='Tidak Hadir Bulan Ini', compute='_compute_stats')
     attendance_rate_month = fields.Float(string='Tingkat Kehadiran Bulan Ini', compute='_compute_stats')
-    occupancy_today = fields.Float(string='Okupansi Hari Ini', compute='_compute_stats')
+    occupancy_today = fields.Float(
+        string='Okupansi Hari Ini', compute='_compute_stats',
+        help="Jam ruangan terpakai dibagi jam buka semua ruangan. Peralatan dan kendaraan tidak ikut dihitung.")
+    item_loans_today = fields.Integer(string='Peminjaman Barang Hari Ini', compute='_compute_stats')
     class_hours_today = fields.Float(string='Jam Kuliah Hari Ini', compute='_compute_stats')
     class_occupancy_today = fields.Float(string='Okupansi Kuliah Hari Ini', compute='_compute_stats')
+
+    @api.depends()
+    def _compute_display_name(self):
+        for rec in self:
+            rec.display_name = _('Kondisi Hari Ini')
 
     # ------------------------------------------------------------------
     # Batas waktu dan domain
@@ -60,7 +69,8 @@ class RoomBookingDashboard(models.TransientModel):
     @api.depends_context('uid')
     def _compute_stats(self):
         Booking = self.env['room.booking']
-        rooms = self.env['room.room'].search([])
+        Room = self.env['room.room']
+        rooms = Room.search(Room._space_domain())  # okupansi hanya untuk ruangan, bukan peralatan / kendaraan
         open_hours = sum(r.closing_hour - r.opening_hour for r in rooms)
         _now, day_start, day_end, _month = self._bounds()
         # Jam kuliah rutin dihitung terpisah dari booking kegiatan.
@@ -69,7 +79,8 @@ class RoomBookingDashboard(models.TransientModel):
             done = Booking.search_count(rec._domain_state_this_month('done'))
             no_show = Booking.search_count(rec._domain_state_this_month('no_show'))
             used_today = Booking.search(rec._domain_today()).filtered(lambda b: b.state in ('approved', 'done'))
-            used_hours = sum(used_today.mapped('duration'))
+            used_hours = sum(used_today.filtered(lambda b: b.room_id in rooms).mapped('duration'))
+            rec.item_loans_today = len(used_today.filtered(lambda b: b.room_id.room_type in ITEM_ROOM_TYPES))
             rec.today_count = Booking.search_count(rec._domain_today())
             rec.ongoing_count = Booking.search_count(rec._domain_ongoing())
             rec.pending_count = Booking.search_count(rec._domain_pending())
@@ -109,7 +120,8 @@ class RoomBookingDashboard(models.TransientModel):
 
     @api.model
     def action_open_dashboard(self):
-        dashboard = self.create({})
+        # Angkanya dihitung ulang setiap dibaca, jadi record sementara milik pengguna ini boleh dipakai ulang.
+        dashboard = self.search([('create_uid', '=', self.env.uid)], order='id desc', limit=1) or self.create({})
         return {
             'type': 'ir.actions.act_window',
             'name': _('Kondisi Hari Ini'),

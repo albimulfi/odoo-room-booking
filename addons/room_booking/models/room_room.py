@@ -13,6 +13,8 @@ ROOM_TYPES = [
     ('vehicle', 'Kendaraan'),
     ('other', 'Lainnya'),
 ]
+# Barang dipinjam, bukan ditempati: dihitung sebagai jumlah peminjaman, tidak ikut okupansi (keputusan BA).
+ITEM_ROOM_TYPES = ('equipment', 'vehicle')
 
 
 class RoomRoom(models.Model):
@@ -80,6 +82,16 @@ class RoomRoom(models.Model):
                     "(lintang -90 sampai 90, bujur -180 sampai 180).") % rec.name)
             if not 10 <= rec.geo_radius <= 2000:
                 raise ValidationError(_("Radius check-in harus antara 10 dan 2000 meter."))
+
+    @api.model
+    def _space_domain(self):
+        """Ruangan (kelas, lab, ruang sidang, aula, rapat, olahraga, lainnya): okupansinya dihitung per jam buka."""
+        return [('room_type', 'not in', ITEM_ROOM_TYPES)]
+
+    @api.model
+    def _item_domain(self):
+        """Barang (peralatan, kendaraan): dihitung sebagai jumlah peminjaman."""
+        return [('room_type', 'in', ITEM_ROOM_TYPES)]
 
     def _is_open_between(self, start_dt, end_dt):
         """True jika rentang waktu (UTC) berada pada hari yang sama dan di dalam
