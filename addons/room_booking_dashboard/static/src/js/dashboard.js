@@ -78,6 +78,14 @@ export class RoomBookingDashboard extends Component {
         return this.barWidth(row.hours, this.state.data.organizations.map((item) => item.hours));
     }
 
+    itemWidth(row) {
+        return this.barWidth(row.loans, this.state.data.items.map((item) => item.loans));
+    }
+
+    formatLoans(value) {
+        return value + " kali";
+    }
+
     openMonthlyReport() {
         // Wizard laporan terbuka dengan periode yang sedang dipilih di dashboard.
         const period = this.state.data.period;

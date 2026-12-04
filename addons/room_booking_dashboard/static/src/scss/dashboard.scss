@@ -43,7 +43,7 @@
     .rb_value { font-size: 1.8rem; font-weight: 600; line-height: 1.2; color: #172725; }
     .rb_hint { color: #8a96a3; font-size: 0.8rem; margin-top: 2px; }
 
-        // Baris 1: tiga panel sama lebar. Baris 2: dua panel, masing-masing separuh.
+    // Tiga panel per baris (enam panel = dua baris).
     .rb_panels {
         display: grid;
         grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -51,19 +51,15 @@
         margin-top: 20px;
 
         > .rb_panel { grid-column: span 2; }
-        > .rb_panel:nth-child(n + 4) { grid-column: span 3; }
 
-        // Layar menengah: dua kolom, panel terakhir selebar penuh.
+        // Layar menengah: dua kolom.
         @media (max-width: 1199.98px) {
-            > .rb_panel,
-            > .rb_panel:nth-child(n + 4) { grid-column: span 3; }
-            > .rb_panel:last-child:nth-child(odd) { grid-column: 1 / -1; }
+            > .rb_panel { grid-column: span 3; }
         }
 
         // Layar sempit: satu kolom.
         @media (max-width: 699.98px) {
-            > .rb_panel,
-            > .rb_panel:nth-child(n + 4) { grid-column: 1 / -1; }
+            > .rb_panel { grid-column: 1 / -1; }
         }
     }
     .rb_panel {

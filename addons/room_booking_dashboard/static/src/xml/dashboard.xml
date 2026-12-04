@@ -43,12 +43,17 @@
                         <div class="rb_card">
                             <div class="rb_label">Okupansi hari ini</div>
                             <div class="rb_value" t-esc="percent(state.data.now.occupancy)"/>
-                            <div class="rb_hint">Jam terpakai dari jam buka</div>
+                            <div class="rb_hint">Jam ruangan terpakai dari jam buka, tanpa peralatan dan kendaraan</div>
                         </div>
                         <div class="rb_card">
                             <div class="rb_label">Okupansi kuliah hari ini</div>
                             <div class="rb_value" t-esc="percent(state.data.now.class_occupancy)"/>
-                            <div class="rb_hint">Jam kuliah rutin dari jam buka, terpisah dari booking</div>
+                            <div class="rb_hint">Jam kuliah rutin dari jam buka ruangan, terpisah dari booking</div>
+                        </div>
+                        <div class="rb_card">
+                            <div class="rb_label">Peminjaman barang hari ini</div>
+                            <div class="rb_value" t-esc="state.data.now.item_loans"/>
+                            <div class="rb_hint">Peralatan dan kendaraan, dihitung per peminjaman</div>
                         </div>
                     </div>
 
@@ -71,12 +76,17 @@
                         <div class="rb_card">
                             <div class="rb_label">Keterisian kapasitas</div>
                             <div class="rb_value" t-esc="percent(state.data.stats.avg_usage)"/>
-                            <div class="rb_hint">Rata-rata, booking disetujui dan selesai</div>
+                            <div class="rb_hint">Rata-rata, booking ruangan disetujui dan selesai</div>
                         </div>
                         <div class="rb_card">
                             <div class="rb_label">Jam kuliah rutin</div>
                             <div class="rb_value" t-esc="formatHours(state.data.stats.class_hours)"/>
                             <div class="rb_hint">Terpisah dari booking kegiatan</div>
+                        </div>
+                        <div class="rb_card">
+                            <div class="rb_label">Peminjaman barang</div>
+                            <div class="rb_value" t-esc="state.data.stats.item_loans"/>
+                            <div class="rb_hint">Peralatan dan kendaraan, Disetujui dan Selesai</div>
                         </div>
                     </div>
                     <div class="rb_panels">
@@ -94,6 +104,19 @@
                             <p t-else="" class="rb_muted">Belum ada booking disetujui pada periode ini.</p>
                         </section>
                         <section class="rb_panel">
+                            <h2 class="rb_panel_title">Peralatan dan kendaraan paling sering dipinjam</h2>
+                            <div t-if="state.data.items.length">
+                                <div t-foreach="state.data.items" t-as="item" t-key="item.id" class="rb_row">
+                                    <span class="rb_row_name" t-att-title="item.name + ' (' + item.type_label + ')'" t-esc="item.name"/>
+                                    <div class="rb_track">
+                                        <div class="rb_fill" t-attf-style="width: {{ itemWidth(item) }}%"/>
+                                    </div>
+                                    <span class="rb_row_value" t-att-title="item.type_label" t-esc="formatLoans(item.loans)"/>
+                                </div>
+                            </div>
+                            <p t-else="" class="rb_muted">Belum ada peminjaman peralatan atau kendaraan pada periode ini.</p>
+                        </section>
+                        <section class="rb_panel">
                             <h2 class="rb_panel_title">Pemakaian per jenis pemohon</h2>
                             <div t-foreach="state.data.requesters" t-as="row" t-key="row.key" class="rb_row">
                                 <span class="rb_row_name" t-att-title="row.label" t-esc="row.label"/>
@@ -103,7 +126,7 @@
                                 <span class="rb_row_value" t-att-title="row.bookings + ' booking'"
                                       t-esc="formatHours(row.hours)"/>
                             </div>
-                            <p class="rb_hint">Jam terpakai (Disetujui dan Selesai). Arahkan kursor ke jam untuk melihat jumlah booking.</p>
+                            <p class="rb_hint">Jam ruangan terpakai (Disetujui dan Selesai), tanpa peralatan dan kendaraan. Arahkan kursor ke jam untuk melihat jumlah booking.</p>
                         </section>
                         <section class="rb_panel">
                             <h2 class="rb_panel_title">Organisasi / unit paling aktif</h2>
