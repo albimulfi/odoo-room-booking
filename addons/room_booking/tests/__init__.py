@@ -28,4 +28,6 @@ from . import test_class_schedule_blocking
 from . import test_class_occurrences
 from . import test_class_schedule_import
 from . import test_class_dashboard
+from . import test_cancel_roles
+
 
