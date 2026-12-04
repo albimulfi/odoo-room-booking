@@ -76,6 +76,30 @@ class TestRoomBookingBoard(TransactionCase):
         self.assertEqual(now['ongoing'], 1)
         self.assertEqual(now['pending'], 1)
 
+    def test_reading_the_board_does_not_create_dashboard_records(self):
+        self._prepare_data()
+        Dashboard = self.env['room.booking.dashboard'].sudo()
+        before = Dashboard.search_count([])
+        self._data()
+        self._data('last_month')
+        self.assertEqual(Dashboard.search_count([]), before)
+
+    def test_average_capacity_usage_matches_the_report_rows(self):
+        self._prepare_data()
+        with patch.object(fields.Datetime, 'now', return_value=self.NOW):
+            _first, start, end = self.env['room.booking.board']._period_bounds('month')
+        rows = self.env['room.booking.report'].search([
+            ('start_datetime', '>=', start), ('start_datetime', '<', end),
+            ('state', 'in', ('approved', 'done'))])
+        values = [value for value in rows.mapped('capacity_usage') if value]
+        self.assertTrue(values)
+        self.assertAlmostEqual(self._data()['stats']['avg_usage'], sum(values) / len(values), places=6)
+
+    def test_average_capacity_usage_is_none_not_false_when_there_is_no_data(self):
+        usage = self._data()['stats']['avg_usage']
+        self.assertIsNone(usage)
+        self.assertIsNot(usage, False)
+
     def test_this_month(self):
         self._prepare_data()
         data = self._data('month')
