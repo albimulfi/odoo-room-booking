@@ -65,7 +65,7 @@ def booking_to_dict(booking):
         'can_check_in': booking.state == 'approved' and not booking.check_in_datetime,
         'can_record_attendance': booking.state in ATTENDANCE_STATES,
         'can_submit': booking.state == 'draft',
-        'can_cancel': booking.state in ('draft', 'submitted', 'approved'),
+        'can_cancel': booking.state in ('draft', 'submitted', 'approved') and booking._can_manage(),
         'can_add_to_calendar': booking.state in CALENDAR_STATES,
     }
 

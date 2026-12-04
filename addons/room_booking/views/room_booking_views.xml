@@ -44,10 +44,10 @@
                     <button name="action_check_in" string="Check-in" type="object" class="btn-primary"
                             invisible="state != 'approved' or check_in_datetime"/>
                     <button name="action_cancel" string="Batalkan" type="object"
-                            invisible="state not in ('draft', 'submitted', 'approved')"
+                            invisible="state not in ('draft', 'submitted', 'approved') or not can_manage"
                             confirm="Yakin ingin membatalkan booking ini?"/>
                     <button name="action_set_draft" string="Kembalikan ke Draft" type="object"
-                            invisible="state not in ('cancelled', 'rejected')"/>
+                            invisible="state not in ('cancelled', 'rejected') or not can_manage"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved,done"/>
                 </header>
                 <sheet>
@@ -64,6 +64,7 @@
                     <group>
                         <group>
                             <field name="can_approve" invisible="1"/>
+                            <field name="can_manage" invisible="1"/>
                             <field name="room_id" readonly="state != 'draft'" options="{'no_create': True}"/>
                             <field name="user_id" readonly="state != 'draft'" options="{'no_create': True}"/>
                             <field name="requester_role"/>

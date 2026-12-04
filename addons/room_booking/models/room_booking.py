@@ -73,6 +73,7 @@ class RoomBooking(models.Model):
         related='user_id.room_campus_number', string='NIM / NIP',
         groups='room_booking.group_room_booking_approver')
     can_approve = fields.Boolean(compute='_compute_can_approve')
+    can_manage = fields.Boolean(compute='_compute_can_manage')
     attendee_ids = fields.One2many('room.booking.attendee', 'booking_id', string='Peserta Hadir')
     attendee_count = fields.Integer(string='Jumlah Peserta Hadir', compute='_compute_attendee_count')
     over_registered = fields.Boolean(string='Melebihi Jumlah Terdaftar', compute='_compute_attendee_count')
@@ -187,6 +188,12 @@ class RoomBooking(models.Model):
     def _compute_can_approve(self):
         for rec in self:
             rec.can_approve = rec._can_approve()
+
+    @api.depends('room_id.manager_ids', 'user_id')
+    @api.depends_context('uid')
+    def _compute_can_manage(self):
+        for rec in self:
+            rec.can_manage = rec._can_manage()
 
     @api.depends('attendee_ids', 'attendees')
     def _compute_attendee_count(self):
@@ -449,6 +456,24 @@ class RoomBooking(models.Model):
             raise AccessError(
                 _("Anda bukan pengelola %s, sehingga tidak dapat memproses booking ini.") % rec.room_id.name)
 
+    def _can_manage(self):
+        """True jika user saat ini boleh membatalkan / mengembalikan booking ini ke Draft:
+        pemohonnya, pengelola ruangan itu, atau Admin Fasilitas."""
+        self.ensure_one()
+        user = self.env.user
+        return (self.user_id == user
+                or user in self.room_id.manager_ids
+                or user.has_group('room_booking.group_room_booking_manager'))
+
+    def _check_can_manage(self):
+        if self.env.su:   # kode internal (sudo): izin sudah diperiksa pemanggilnya
+            return
+        for rec in self:
+            if not rec._can_manage():
+                raise AccessError(_(
+                    "Hanya pemohon, pengelola %s, atau Admin Fasilitas yang dapat membatalkan "
+                    "atau mengembalikan booking ini.") % rec.room_id.name)
+
     def _check_state(self, allowed, message):
         for rec in self:
             if rec.state not in allowed:
@@ -697,6 +722,7 @@ class RoomBooking(models.Model):
         self._workflow_write({'state': 'done'})
 
     def action_cancel(self):
+        self._check_can_manage()
         self._check_state(
             ('draft', 'submitted', 'approved'),
             _("Booking dengan status ini tidak dapat dibatalkan."))
@@ -705,7 +731,9 @@ class RoomBooking(models.Model):
         was_submitted._close_approval_activities()
 
     def action_set_draft(self):
-        self._check_state(('cancelled', 'rejected'), _("Hanya booking Dibatalkan/Ditolak yang dapat dikembalikan ke Draft."))
+        self._check_can_manage()
+        self._check_state(('cancelled', 'rejected'),
+                          _("Hanya booking Dibatalkan/Ditolak yang dapat dikembalikan ke Draft."))
         self._workflow_write({'state': 'draft'})
 
     # ------------------------------------------------------------------
