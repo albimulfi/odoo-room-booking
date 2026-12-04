@@ -66,6 +66,12 @@ Settings → Technical → System Parameters
 python odoo-bin -c odoo.conf -d test_room -i room_booking --test-tags /room_booking --stop-after-init
 ```
 
+## Batasan Sistem
+Sistem ini dirancang untuk **satu kampus** (satu perusahaan Odoo). Data ruangan dan booking tidak dipisahkan per
+perusahaan, dan tidak ada field `company_id` pada modelnya. Penggunaan di beberapa kampus dalam satu database
+membutuhkan pekerjaan tambahan (field perusahaan, record rule, dan `check_company`).
+
+
 ## Roadmap
 - [x] Booking, approval, dan deteksi bentrok
 - [x] Cari ruangan kosong, check-in, dan notifikasi
