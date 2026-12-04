@@ -12,6 +12,10 @@ Periode yang tersedia: `month` (bulan ini) dan `last_month` (bulan lalu), menuru
 
 get_data ikut mengirim period.date_from dan period.date_to untuk tombol laporan.
 
+Membuka dashboard atau mengganti periodenya tidak menulis apa pun ke database: angka "saat ini" dihitung dengan
+record virtual (`new()`), dan rata-rata keterisian kapasitas dihitung database lewat `_read_group`. Menu **Kondisi
+Hari Ini** (formulir) masih membuat satu record sementara per pembukaan; Odoo menghapusnya otomatis.
+
 ## Arti tiap angka
 
 **Saat ini** (tidak terpengaruh periode; memakai ulang rumus menu *Kondisi Hari Ini*)
