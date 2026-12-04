@@ -10,11 +10,8 @@ Komponen OWL (`static/src/js/dashboard.js`) memanggil satu method server,
 dan hak akses dicek di sana: pengguna selain Approver dan Admin Fasilitas mendapat `AccessError`.
 Periode yang tersedia: `month` (bulan ini) dan `last_month` (bulan lalu), menurut zona waktu kampus.
 
-get_data ikut mengirim period.date_from dan period.date_to untuk tombol laporan.
-
-Membuka dashboard atau mengganti periodenya tidak menulis apa pun ke database: angka "saat ini" dihitung dengan
-record virtual (`new()`), dan rata-rata keterisian kapasitas dihitung database lewat `_read_group`. Menu **Kondisi
-Hari Ini** (formulir) masih membuat satu record sementara per pembukaan; Odoo menghapusnya otomatis.
+get_data ikut mengirim period.date_from dan period.date_to untuk tombol laporan. Membuka dashboard atau mengganti periodenya tidak menulis apa pun ke database: angka "saat ini" dihitung dengan record virtual (`new()`), dan rata-rata keterisian kapasitas dihitung database lewat `_read_group`. 
+Menu **Kondisi Hari Ini** (formulir) memakai ulang satu record sementara milik pengguna, karena angkanya dihitung ulang setiap dibaca; Odoo menghapus record sementara yang lama secara otomatis.
 
 ## Arti tiap angka
 
@@ -69,3 +66,17 @@ total booking, jam terpakai, maupun okupansi booking.
 - **Jam kuliah rutin** pada kartu periode = total jam kuliah dalam periode terpilih. Untuk bulan berjalan,
   dihitung sampai akhir hari ini.
 - Laporan bulanan PDF memuat baris "Jam kuliah rutin (terpisah dari booking)" di ringkasan.
+
+
+## Ruangan dan barang
+
+Tipe **Peralatan** dan **Kendaraan** adalah barang: dipinjam, bukan ditempati. Semua tipe lain adalah ruangan.
+
+- **Okupansi** (hari ini dan jam kuliah) hanya menghitung ruangan: jam ruangan terpakai dibagi jam buka semua ruangan
+  aktif.
+- **Barang** dihitung sebagai jumlah peminjaman (booking Disetujui dan Selesai): `now.item_loans` (hari ini),
+  `stats.item_loans` (periode), dan `items` (barang paling sering dipinjam).
+- Panel ruangan paling sering dipakai, keterisian kapasitas, serta jam per jenis pemohon dan per organisasi hanya
+  menghitung jam ruangan, supaya jam peminjaman barang tidak tercampur dengan jam ruangan.
+
+Daftar tipe yang dianggap barang ada di `ITEM_ROOM_TYPES` pada `room_booking/models/room_room.py`.
