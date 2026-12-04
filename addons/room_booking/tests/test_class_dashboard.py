@@ -51,3 +51,20 @@ class TestClassScheduleInTodayDashboard(TransactionCase):
         hours, class_occupancy, occupancy = self._figures(self.MONDAY)
         self.assertAlmostEqual(occupancy, 0.2)          # hanya booking kegiatan
         self.assertAlmostEqual(class_occupancy, 0.2)    # hanya kuliah
+
+    def test_equipment_does_not_dilute_class_occupancy(self):
+        before = self._figures(self.MONDAY)
+        self.env['room.room'].create({
+            'name': 'Proyektor Dashboard', 'code': 'DSB-PRJ', 'room_type': 'equipment',
+            'capacity': 1, 'opening_hour': 0.0, 'closing_hour': 24.0})
+        self.assertEqual(self._figures(self.MONDAY), before)    # penyebut tetap hanya ruangan
+
+    def test_form_title_is_readable(self):
+        dash = self.env['room.booking.dashboard'].create({})
+        self.assertEqual(dash.display_name, 'Kondisi Hari Ini')
+
+    def test_opening_the_menu_again_reuses_the_users_record(self):
+        Dashboard = self.env['room.booking.dashboard']
+        first = Dashboard.action_open_dashboard()['res_id']
+        second = Dashboard.action_open_dashboard()['res_id']
+        self.assertEqual(first, second)

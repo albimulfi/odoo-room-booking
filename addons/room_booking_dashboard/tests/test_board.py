@@ -46,6 +46,11 @@ class TestRoomBookingBoard(TransactionCase):
         booking.write({'state': state})
         return booking
 
+    def _item(self, name, room_type):
+        return self.env['room.room'].create({
+            'name': name, 'code': 'ITM-%s' % name.replace(' ', '').upper(), 'room_type': room_type,
+            'capacity': 10, 'opening_hour': 0.0, 'closing_hour': 24.0})
+
     def _prepare_data(self):
         self._booking(self.room_a, 0, 8, 9, 'done')            # hari ini, 1 jam
         self._booking(self.room_a, 0, 9.5, 11, 'approved')     # hari ini, sedang berlangsung, 1,5 jam
@@ -206,3 +211,40 @@ class TestRoomBookingBoard(TransactionCase):
         self.assertEqual(data['stats']['class_hours'], 4.0)                  # Rabu 7 dan 14 Oktober
         self.assertAlmostEqual(data['now']['class_occupancy'], 2 / 48.0)     # 2 jam dari 2 ruangan x 24 jam
         self.assertEqual(self._data('last_month')['stats']['class_hours'], 0.0)
+
+    def test_occupancy_counts_rooms_only(self):
+        self._prepare_data()
+        before = self._data()['now']['occupancy']
+        self.assertGreater(before, 0)
+        projector = self._item('Proyektor', 'equipment')
+        self._booking(projector, 0, 8, 20, 'approved')        # 12 jam hari ini, tetapi barang
+        self.env.flush_all()
+        self.assertAlmostEqual(self._data()['now']['occupancy'], before)
+
+    def test_item_loans_are_counted_not_measured_in_hours(self):
+        self._prepare_data()
+        projector = self._item('Proyektor', 'equipment')
+        car = self._item('Mobil Dinas', 'vehicle')
+        self._booking(projector, 0, 8, 9, 'approved')
+        self._booking(projector, 0, 10, 11, 'done')
+        self._booking(car, -1, 8, 17, 'approved')              # kemarin, bulan yang sama
+        self._booking(car, 0, 12, 13, 'submitted')             # belum disetujui: tidak dihitung
+        self.env.flush_all()
+        data = self._data()
+        self.assertEqual(data['now']['item_loans'], 2)         # proyektor hari ini
+        self.assertEqual(data['stats']['item_loans'], 3)
+        self.assertEqual([(i['name'], i['loans']) for i in data['items']],
+                         [('Proyektor', 2), ('Mobil Dinas', 1)])
+        self.assertEqual(data['items'][0]['type_label'], 'Peralatan')
+
+    def test_items_stay_out_of_room_rankings_and_hour_totals(self):
+        self._prepare_data()
+        baseline = self._data()
+        bus = self._item('Bus Kampus', 'vehicle')
+        self._booking(bus, 0, 6, 22, 'approved', organization=self.org)    # 16 jam
+        self.env.flush_all()
+        data = self._data()
+        for key in ('rooms', 'requesters', 'organizations'):
+            self.assertEqual(data[key], baseline[key], key)
+        self.assertEqual(data['stats']['avg_usage'], baseline['stats']['avg_usage'])
+        self.assertEqual(data['stats']['item_loans'], 1)

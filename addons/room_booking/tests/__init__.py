@@ -31,5 +31,6 @@ from . import test_class_dashboard
 from . import test_cancel_roles
 from . import test_single_campus
 from . import test_api_error_safety
+from . import test_room_kinds
 
 
