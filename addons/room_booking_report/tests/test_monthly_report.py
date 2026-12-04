@@ -186,3 +186,53 @@ class TestRoomBookingMonthlyReport(TransactionCase):
             'date_from': date(2026, 9, 1), 'date_to': date(2026, 9, 30)})
         data = self._wizard(date(2026, 9, 1), date(2026, 9, 14))._get_report_data()
         self.assertEqual(data['class_hours'], '4,0')     # Selasa 1 dan 8 September
+
+    def test_class_hours_per_room_and_class_only_rooms(self):
+        self._prepare_data()
+        for room in (self.big, self.idle):
+            self.env['room.class.schedule'].create({
+                'name': 'Kuliah %s' % room.name, 'room_id': room.id, 'weekday': '1',    # Selasa 08:00-10:00
+                'start_time': 8.0, 'end_time': 10.0,
+                'date_from': date(2026, 9, 1), 'date_to': date(2026, 9, 30)})
+        data = self._wizard()._get_report_data()
+        rooms = {r['name']: r for r in data['rooms']}
+        self.assertEqual(rooms['Ruang Besar']['class_hours'], '10,0')
+        self.assertEqual(rooms['Ruang Kecil']['class_hours'], '0,0')
+        idle = rooms['Ruang Sepi']                                    # tanpa booking, tetapi dipakai kuliah
+        self.assertEqual((idle['bookings'], idle['class_hours'], idle['usage']), (0, '10,0', '-'))
+        self.assertEqual(idle['verdict'], 'Hanya dipakai kuliah rutin')
+        self.assertEqual(data['unused_rooms'], [])
+        self.assertEqual(data['class_hours'], '20,0')
+
+    def test_items_are_reported_apart_from_rooms(self):
+        Room = self.env['room.room']
+        specs = (('Proyektor Tes', 'BLN-P', 'equipment'), ('Mobil Tes', 'BLN-C', 'vehicle'),
+                 ('Kamera Tes', 'BLN-K', 'equipment'))
+        projector, car, _camera = (Room.create({
+            'name': name, 'code': code, 'room_type': room_type, 'capacity': 10,
+            'opening_hour': 0.0, 'closing_hour': 24.0}) for name, code, room_type in specs)
+        self._booking(projector, 10, 8, 'done', 2)
+        self._booking(projector, 11, 8, 'approved', 2)
+        self._booking(car, 10, 8, 'done', 2)
+        self.env.flush_all()
+        data = self._wizard()._get_report_data()
+        self.assertEqual(data['items'], [
+            {'name': 'Proyektor Tes', 'type': 'Peralatan', 'loans': 2},
+            {'name': 'Mobil Tes', 'type': 'Kendaraan', 'loans': 1}])
+        self.assertEqual(data['unused_items'], ['Kamera Tes'])
+        self.assertEqual(data['item_total'], 3)
+        self.assertEqual(data['total'], 3)               # peminjaman tetap pengajuan booking
+        self.assertEqual(data['used_hours'], '0,0')      # tetapi bukan jam ruangan
+        self.assertEqual(data['rooms'], [])
+        self.assertEqual(len(data['unused_rooms']), 4)   # hanya empat ruangan, tanpa barang
+        self.assertEqual(data['peak'], [])
+
+    def test_report_shows_class_hours_column_and_items_section(self):
+        self._prepare_data()
+        html, _fmt = self.env['ir.actions.report'].with_user(self.approver)._render_qweb_html(
+            'room_booking_report.report_monthly', self._wizard().ids)
+        html = html.decode()
+        for text in ('Jam kuliah</th>', '3. Peminjaman peralatan dan kendaraan',
+                     'Tidak ada peminjaman peralatan atau kendaraan pada periode ini.',
+                     '4. Organisasi / unit teratas', '6. Jam tersibuk'):
+            self.assertIn(text, html)
