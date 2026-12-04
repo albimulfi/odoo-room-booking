@@ -1,3 +1,5 @@
+import re
+
 from datetime import date, datetime, timedelta
 from unittest.mock import patch
 
@@ -5,6 +7,7 @@ from odoo import fields
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
+from odoo.tools import file_path
 
 
 @tagged('post_install', '-at_install')
@@ -248,3 +251,18 @@ class TestRoomBookingBoard(TransactionCase):
             self.assertEqual(data[key], baseline[key], key)
         self.assertEqual(data['stats']['avg_usage'], baseline['stats']['avg_usage'])
         self.assertEqual(data['stats']['item_loans'], 1)
+
+    def test_dashboard_template_only_reads_keys_the_board_returns(self):
+        """Nama data yang dibaca tampilan harus ada di jawaban server; salah ketik baru terlihat di browser."""
+        self._prepare_data()
+        data = self._data()
+        with open(file_path('room_booking_dashboard/static/src/xml/dashboard.xml'), encoding='utf-8') as handle:
+            template = handle.read()
+        paths = set(re.findall(r'state\.data\.(\w+)(?:\.(\w+))?', template))
+        self.assertIn(('items', 'length'), paths)
+        self.assertIn(('now', 'item_loans'), paths)
+        for top, sub in sorted(paths):
+            with self.subTest(path='%s.%s' % (top, sub)):
+                self.assertIn(top, data)
+                if sub and isinstance(data[top], dict):
+                    self.assertIn(sub, data[top])
