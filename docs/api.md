@@ -37,7 +37,7 @@ milik sendiri.
 | 400 | `invalid_parameter`, `invalid_datetime`, `invalid_range`, `invalid_json`, `no_database` | Isian atau parameter tidak valid |
 | 401 | `unauthorized` | Belum login atau sesi berakhir |
 | 401 | `invalid_credentials` | Login atau password salah |
-| 403 | `forbidden` | Tidak punya hak akses |
+| 403 | `forbidden` | Tidak berwenang. Pesan tidak memuat nama model atau grup internal Odoo |
 | 404 | `not_found` | Data tidak ada (atau bukan milik pengguna) |
 | 409 | `duplicate` | Data kembar (mis. NIM yang sama pada satu booking) |
 | 409 | `busy` | Banyak peserta mencatat hadir bersamaan dan nomor urut terakhir direbut peserta lain; ulangi permintaan (halaman check-in web mengulang otomatis sekali) |
@@ -53,7 +53,7 @@ diajukan tidak meninggalkan draf.
 | Metode | Path | Keterangan |
 |---|---|--|
 | GET | `/ping` | Cek layanan (tanpa login). `data.api_version` berisi versi API. |
-| POST | `/auth/login` | Body: `login`, `password`, opsional `db`. Mengembalikan profil. |
+| POST | `/auth/login` | Body: `login`, `password`. Database ditentukan server lewat `dbfilter` (lihat [deploy.md](deploy.md)); `db` kiriman klien diabaikan. Mengembalikan profil. |
 | POST | `/auth/logout` | Mengakhiri sesi. |
 | GET | `/me` | Profil: `id`, `name`, `login`, `campus_role`, `campus_role_label`, `campus_number (NIM/NIP milik sendiri; hanya Approver ke atas yang bisa membaca NIM/NIP orang lain, di luar API)`, `is_approver`. |
 | GET | `/bookings/<id>/qr` | |

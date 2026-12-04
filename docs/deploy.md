@@ -1,0 +1,31 @@
+# Panduan deploy RuangIn
+
+Untuk server yang dipakai pengguna sungguhan. Untuk pengembangan di laptop, cukup ikuti README.
+
+## Wajib sebelum dibuka ke pengguna
+
+1. **Kunci server ke satu database dengan `dbfilter`.** Di file konfigurasi Odoo:
+
+   ```
+   dbfilter = ^NAMA_DB$
+   list_db = False
+   ```
+
+   API login memakai database yang dipilih server dan **mengabaikan** `db` kiriman klien. Tanpa `dbfilter` pada server
+   yang memiliki lebih dari satu database, login API menjawab `400 no_database`. `list_db = False` menyembunyikan
+   daftar database dari halaman pengelola database.
+2. **Ganti `admin_passwd`** (kata sandi master Odoo) dengan yang kuat dan jangan dibagikan.
+3. **Pakai HTTPS** lewat reverse proxy dan nyalakan `proxy_mode = True`. HTTPS juga syarat browser untuk membaca lokasi
+   perangkat, jadi check-in berbasis lokasi hanya berfungsi lewat HTTPS (atau `localhost` saat pengembangan).
+4. **Isi parameter sistem `room_booking.public_base_url`** dengan alamat publik, mis. `https://ruangin.kampus.ac.id`,
+   supaya tautan dan QR check-in benar di belakang proxy.
+5. **Jangan pasang `room_booking_demo`** di database produksi. Modul itu menolak dipasang di database non-demo, dan data
+   demo memakai password yang sama untuk semua akun.
+6. Periksa parameter sistem `room_booking.timezone` (bawaan `Asia/Jakarta`) dan atur server email keluar (SMTP), karena
+   keputusan persetujuan dikirim lewat email.
+7. Jadwalkan **cadangan database** dan folder filestore secara berkala.
+
+## Menjalankan test di server pengembangan
+
+Test API memakai permintaan HTTP sungguhan, jadi selalu sertakan `--db-filter` yang cocok dengan database test
+(lihat README).
