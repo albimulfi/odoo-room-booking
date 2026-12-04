@@ -6,7 +6,7 @@ from odoo.exceptions import ValidationError
 from odoo.addons.room_booking.models.room_booking import PURPOSE_TYPES
 from ..models.room_booking_report import WEEKDAYS
 from odoo.addons.room_booking.tools import campus_time
-from odoo.addons.room_booking.models.room_room import ROOM_TYPES
+from odoo.addons.room_booking.models.room_room import ITEM_ROOM_TYPES, ROOM_TYPES
 
 MONTH_NAMES = [
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -87,6 +87,8 @@ class RoomBookingMonthlyWizard(models.TransientModel):
         start, end = self._utc_bounds()
         base = [('start_datetime', '>=', start), ('start_datetime', '<', end)]
         used = base + [('state', 'in', USED_STATES)]
+        used_spaces = used + [('room_type', 'not in', ITEM_ROOM_TYPES)]   # jam hanya untuk ruangan
+        used_items = used + [('room_type', 'in', ITEM_ROOM_TYPES)]        # peralatan dan kendaraan: per peminjaman
         granted = base + [('state', 'in', GRANTED_STATES)]
         done_base = base + [('state', '=', 'done')]
 
@@ -94,9 +96,13 @@ class RoomBookingMonthlyWizard(models.TransientModel):
         by_state = dict(Report._read_group(base, ['state'], ['nbr:sum']))
         done = by_state.get('done', 0)
         no_show = by_state.get('no_show', 0)
-        used_hours = Report._read_group(used, [], ['hours:sum'])[0][0] or 0.0
-        class_hours = self.env['room.class.schedule']._hours_between(
-            self.env['room.room'].search([]).ids, start, end)
+        used_hours = Report._read_group(used_spaces, [], ['hours:sum'])[0][0] or 0.0
+        Room = self.env['room.room']
+        spaces = Room.search(Room._space_domain())
+        # Jam kuliah per ruangan; totalnya dipakai di ringkasan.
+        class_hours_by_room = {
+            room.id: self.env['room.class.schedule']._hours_between([room.id], start, end) for room in spaces}
+        class_hours = sum(class_hours_by_room.values())
 
         # 2) Per ruangan
         attendance_by_room = {
@@ -107,24 +113,50 @@ class RoomBookingMonthlyWizard(models.TransientModel):
             room.id: avg for room, avg in Report._read_group(
                 done_base, ['room_id'], ['present_count:avg'])}
         room_types = dict(ROOM_TYPES)
-        rooms, used_room_ids = [], set()
+        rooms, listed_ids = [], set()
         for room, bookings, hours, attendees, usage in Report._read_group(
-                used, ['room_id'], ['nbr:sum', 'hours:sum', 'attendees:avg', 'capacity_usage:avg'],
+                used_spaces, ['room_id'], ['nbr:sum', 'hours:sum', 'attendees:avg', 'capacity_usage:avg'],
                 order='nbr:sum desc'):
-            used_room_ids.add(room.id)
+            listed_ids.add(room.id)
             rooms.append({
                 'name': room.name,
                 'type': room_types.get(room.room_type, ''),
                 'capacity': room.capacity,
                 'bookings': bookings,
                 'hours': fmt_num(hours or 0.0),
+                'class_hours': fmt_num(class_hours_by_room.get(room.id, 0.0)),
                 'avg_registered': fmt_num(attendees or 0.0),
                 'avg_present': fmt_num(present_by_room[room.id]) if room.id in present_by_room else '-',
                 'usage': fmt_pct(usage),
                 'attendance': fmt_pct(attendance_by_room.get(room.id)),
                 'verdict': self._capacity_verdict(usage, bookings),
             })
-        unused_rooms = self.env['room.room'].search([('id', 'not in', list(used_room_ids))]).mapped('name')
+        # Ruangan yang hanya dipakai kuliah rutin tetap tampil (jam kuliah terbanyak di depan).
+        for room in spaces.sorted(lambda r: (-class_hours_by_room[r.id], r.name)):
+            if room.id in listed_ids or not class_hours_by_room[room.id]:
+                continue
+            listed_ids.add(room.id)
+            rooms.append({
+                'name': room.name,
+                'type': room_types.get(room.room_type, ''),
+                'capacity': room.capacity,
+                'bookings': 0,
+                'hours': fmt_num(0.0),
+                'class_hours': fmt_num(class_hours_by_room[room.id]),
+                'avg_registered': '-',
+                'avg_present': '-',
+                'usage': '-',
+                'attendance': '-',
+                'verdict': _('Hanya dipakai kuliah rutin'),
+            })
+        unused_rooms = spaces.filtered(lambda r: r.id not in listed_ids).mapped('name')
+
+        # Peralatan dan kendaraan: jumlah peminjaman, bukan jam.
+        items, loaned_ids = [], set()
+        for room, loans in Report._read_group(used_items, ['room_id'], ['nbr:sum'], order='nbr:sum desc'):
+            loaned_ids.add(room.id)
+            items.append({'name': room.name, 'type': room_types.get(room.room_type, ''), 'loans': int(loans)})
+        unused_items = Room.search(Room._item_domain()).filtered(lambda r: r.id not in loaned_ids).mapped('name')
 
         # 3) Organisasi / unit teratas
         organizations = [
@@ -144,7 +176,7 @@ class RoomBookingMonthlyWizard(models.TransientModel):
         peak = [
             {'label': '%s %s' % (weekday_labels.get(weekday, weekday), hour_slot), 'bookings': bookings}
             for weekday, hour_slot, bookings in Report._read_group(
-                used, ['weekday', 'hour_slot'], ['nbr:sum'], order='nbr:sum desc', limit=3)]
+                used_spaces, ['weekday', 'hour_slot'], ['nbr:sum'], order='nbr:sum desc', limit=3)]
 
         return {
             'period_label': '%s - %s' % (fmt_date(self.date_from), fmt_date(self.date_to)),
@@ -159,6 +191,9 @@ class RoomBookingMonthlyWizard(models.TransientModel):
             'used_hours': fmt_num(used_hours),
             'class_hours': fmt_num(class_hours),
             'rooms': rooms,
+            'items': items,
+            'unused_items': unused_items,
+            'item_total': sum(item['loans'] for item in items),
             'unused_rooms': unused_rooms,
             'organizations': organizations,
             'purposes': purposes,
