@@ -96,7 +96,7 @@ hanya booking Disetujui yang membuat ruangan dianggap terisi
 | GET | `/bookings/<id>` | Detail |
 | GET | `/bookings/<id>/ics` | Unduh berkas kalender `.ics` (Diajukan: tentatif, Disetujui: pasti; pengingat 30 menit). Status lain: `409 calendar_unavailable` |
 | POST | `/bookings/<id>/submit` | Ajukan draf |
-| POST | `/bookings/<id>/cancel` | Batalkan (Draft, Diajukan, Disetujui) |
+| POST | `/bookings/<id>/cancel` | Hanya pemohon, pengelola ruangan, atau Admin Fasilitas (selain itu 403 forbidden) |
 | POST | `/bookings/<id>/check-in` | Pemohon konfirmasi acara dimulai (booking Disetujui, mulai 15 menit sebelum acara sampai selesai) |
 
 Contoh membuat booking:
