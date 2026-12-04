@@ -30,15 +30,16 @@
                             <tr><td>Selesai (hadir)</td><td class="text-end" t-out="d['done']"/></tr>
                             <tr><td>Tidak hadir</td><td class="text-end" t-out="d['no_show']"/></tr>
                             <tr><td><strong>Tingkat kehadiran</strong></td><td class="text-end"><strong t-out="d['attendance_rate']"/></td></tr>
-                            <tr><td>Jam ruangan terpakai</td><td class="text-end"><span t-out="d['used_hours']"/> jam</td></tr>
+                            <tr><td>Jam ruangan terpakai (tanpa peralatan dan kendaraan)</td><td class="text-end"><span t-out="d['used_hours']"/> jam</td></tr>
                             <tr><td>Jam kuliah rutin (terpisah dari booking)</td><td class="text-end"><span t-out="d['class_hours']"/> jam</td></tr>
+                            <tr><td>Peminjaman peralatan dan kendaraan</td><td class="text-end" t-out="d['item_total']"/></tr>
                         </tbody>
                     </table>
                     </div>
 
                     <h4>2. Penggunaan per ruangan</h4>
                     <t t-if="d['rooms']">
-                        <table class="table table-sm table-bordered mb-2">
+                        <table class="table table-sm table-bordered mb-2" style="font-size: 11px;">
                             <thead>
                                 <tr>
                                     <th>Ruangan</th>
@@ -46,6 +47,7 @@
                                     <th class="text-end">Kapasitas</th>
                                     <th class="text-end">Booking</th>
                                     <th class="text-end">Jam</th>
+                                    <th class="text-end">Jam kuliah</th>
                                     <th class="text-end">Rata-rata Terdaftar</th>
                                     <th class="text-end">Rata-rata Hadir</th>
                                     <th class="text-end">Keterisian</th>
@@ -60,6 +62,7 @@
                                     <td class="text-end" t-out="r['capacity']"/>
                                     <td class="text-end" t-out="r['bookings']"/>
                                     <td class="text-end" t-out="r['hours']"/>
+                                    <td class="text-end" t-out="r['class_hours']"/>
                                     <td class="text-end" t-out="r['avg_registered']"/>
                                     <td class="text-end" t-out="r['avg_present']"/>
                                     <td class="text-end" t-out="r['usage']"/>
@@ -75,7 +78,23 @@
                     </p>
 
                     <div style="page-break-inside: avoid;">
-                    <h4>3. Organisasi / unit teratas</h4>
+                    <h4>3. Peminjaman peralatan dan kendaraan</h4>
+                    <table class="table table-sm table-bordered mb-2" t-if="d['items']">
+                        <thead><tr><th>Nama</th><th>Tipe</th><th class="text-end">Peminjaman</th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="d['items']" t-as="i">
+                                <td t-out="i['name']"/><td t-out="i['type']"/><td class="text-end" t-out="i['loans']"/>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p t-else="">Tidak ada peminjaman peralatan atau kendaraan pada periode ini.</p>
+                    <p t-if="d['unused_items']" class="mb-4">
+                        <strong>Tidak dipinjam sama sekali:</strong> <span t-out="', '.join(d['unused_items'])"/>.
+                    </p>
+                    </div>
+
+                    <div style="page-break-inside: avoid;">
+                    <h4>4. Organisasi / unit teratas</h4>
                     <table class="table table-sm table-bordered mb-4" t-if="d['organizations']">
                         <thead><tr><th>Organisasi / unit</th><th class="text-end">Booking</th></tr></thead>
                         <tbody>
@@ -87,7 +106,7 @@
                     </div>
 
                     <div style="page-break-inside: avoid;">
-                    <h4>4. Kategori keperluan</h4>
+                    <h4>5. Kategori keperluan</h4>
                     <table class="table table-sm table-bordered mb-4" t-if="d['purposes']">
                         <thead><tr><th>Kategori</th><th class="text-end">Booking</th></tr></thead>
                         <tbody>
@@ -99,7 +118,7 @@
                     </div>
 
                     <div style="page-break-inside: avoid;">
-                    <h4>5. Jam tersibuk</h4>
+                    <h4>6. Jam tersibuk</h4>
                     <table class="table table-sm table-bordered mb-4" t-if="d['peak']">
                         <thead><tr><th>Hari dan jam mulai</th><th class="text-end">Booking</th></tr></thead>
                         <tbody>
@@ -116,7 +135,8 @@
                         <li><strong>Keterisian</strong> = rata-rata jumlah peserta terdaftar dibagi kapasitas ruangan, dari booking Disetujui dan Selesai.</li>
                         <li>Catatan kapasitas: di bawah <span t-out="d['low_threshold']"/> dianggap terlalu besar, di atas <span t-out="d['high_threshold']"/> dianggap hampir penuh. Ruangan dengan kurang dari <span t-out="d['min_sample']"/> booking ditandai "Data belum cukup".</li>
                         <li>Jam tersibuk dihitung dari booking Disetujui dan Selesai menurut waktu mulai.</li>
-                        <li><strong>Jam kuliah rutin</strong> berasal dari Jadwal Kuliah per ruangan dan tidak dihitung sebagai booking atau jam terpakai di atas.</li>
+                        <li><strong>Jam kuliah rutin</strong> berasal dari Jadwal Kuliah per ruangan dan tidak dihitung sebagai booking atau jam terpakai. Ruangan yang hanya dipakai kuliah tetap tampil di tabel per ruangan; "Tidak dipakai sama sekali" hanya memuat ruangan tanpa booking dan tanpa jam kuliah.</li>
+                        <li><strong>Peralatan dan kendaraan</strong> dihitung per peminjaman (booking Disetujui dan Selesai) dan tidak ikut jam ruangan, keterisian, maupun jam tersibuk.</li>
                     </ul>
                     <p class="text-muted small">
                         Dicetak oleh <span t-out="printed_by"/> pada <span t-out="printed_at"/>.
