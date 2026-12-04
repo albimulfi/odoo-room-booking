@@ -93,7 +93,6 @@ class RoomBooking(models.Model):
     submitted_datetime = fields.Datetime(string='Waktu Diajukan', readonly=True, copy=False)
     reminder_sent = fields.Boolean(string='Pengingat Terkirim', default=False, copy=False)
     checkin_token = fields.Char(string='Token Check-in QR', copy=False, index=True, readonly=True)
-    company_id = fields.Many2one('res.company', string='Perusahaan', default=lambda self: self.env.company)
 
     _sql_constraints = [
         ('attendees_positive', 'CHECK(attendees > 0)',

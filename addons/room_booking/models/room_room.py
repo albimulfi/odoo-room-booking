@@ -38,7 +38,6 @@ class RoomRoom(models.Model):
     image_128 = fields.Image(
         string='Foto 128', related='image_1920', max_width=128, max_height=128, store=True)
     active = fields.Boolean(default=True)
-    company_id = fields.Many2one('res.company', string='Perusahaan', default=lambda self: self.env.company)
     booking_count = fields.Integer(string='Jumlah Booking', compute='_compute_booking_count')
     checkin_geo_required = fields.Boolean(
         string='Wajib di lokasi saat check-in', default=False,
