@@ -6,6 +6,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
 from odoo.addons.room_booking.tools import campus_time
+from odoo.addons.room_booking.models.room_room import ITEM_ROOM_TYPES, ROOM_TYPES
 from odoo.addons.room_booking_report.models.room_booking_report import CAMPUS_ROLES, REPORT_STATES
 from odoo.addons.room_booking_report.wizard.room_booking_monthly_wizard import MONTH_NAMES
 
@@ -14,6 +15,7 @@ USED_STATES = ('approved', 'done')
 TOP_ROOMS = 5
 QUEUE_SIZE = 5
 TOP_ORGANIZATIONS = 5
+TOP_ITEMS = 5
 
 
 class RoomBookingBoard(models.AbstractModel):
@@ -65,7 +67,8 @@ class RoomBookingBoard(models.AbstractModel):
         dash = self.env['room.booking.dashboard'].new({})
         # Jam kuliah rutin dihitung terpisah dari booking kegiatan. Bulan berjalan hanya sampai akhir hari ini.
         class_end = min(end, dash._bounds()[2]) if period == 'month' else end
-        all_room_ids = self.env['room.room'].search([]).ids
+        Room = self.env['room.room']
+        all_room_ids = Room.search(Room._space_domain()).ids  # jam kuliah hanya untuk ruangan
         class_hours = self.env['room.class.schedule']._hours_between(all_room_ids, start, class_end)
 
         counts = {state: int(nbr) for state, nbr in Report._read_group(in_period, ['state'], ['nbr:sum'])}
@@ -73,20 +76,22 @@ class RoomBookingBoard(models.AbstractModel):
         no_show = counts.get('no_show', 0)
 
         used = in_period + [('state', 'in', USED_STATES)]
+        used_spaces = used + [('room_type', 'not in', ITEM_ROOM_TYPES)]  # jam hanya untuk ruangan
+        used_items = used + [('room_type', 'in', ITEM_ROOM_TYPES)]  # barang: jumlah peminjaman
         rooms = [{
             'id': room.id,
             'name': room.name,
             'bookings': int(nbr),
             'hours': round(hours, 1),
         } for room, nbr, hours in Report._read_group(
-            used, ['room_id'], ['nbr:sum', 'hours:sum'], order='hours:sum desc', limit=TOP_ROOMS)]
-        usage_rows = Report._read_group(used + [('capacity_usage', '>', 0)], [], ['capacity_usage:avg'])
+            used_spaces, ['room_id'], ['nbr:sum', 'hours:sum'], order='hours:sum desc', limit=TOP_ROOMS)]
+        usage_rows = Report._read_group(used_spaces + [('capacity_usage', '>', 0)], [], ['capacity_usage:avg'])
         # Tanpa baris yang cocok, Odoo mengembalikan False untuk avg; dashboard memakai None = "belum ada data".
         avg_usage = (usage_rows[0][0] if usage_rows else None) or None
 
         # Pemakaian per jenis pemohon: tiga jenis tetap tampil walau nol; "Lainnya" hanya bila ada
         by_role = {role or False: (int(nbr), hours) for role, nbr, hours in Report._read_group(
-            used, ['requester_role'], ['nbr:sum', 'hours:sum'])}
+            used_spaces, ['requester_role'], ['nbr:sum', 'hours:sum'])}
         role_rows = list(CAMPUS_ROLES)
         if False in by_role:
             role_rows.append((False, _("Lainnya")))
@@ -102,8 +107,20 @@ class RoomBookingBoard(models.AbstractModel):
             'bookings': int(nbr),
             'hours': round(hours, 1),
         } for org, nbr, hours in Report._read_group(
-            used + [('organization_id', '!=', False)], ['organization_id'], ['nbr:sum', 'hours:sum'],
+            used_spaces + [('organization_id', '!=', False)], ['organization_id'], ['nbr:sum', 'hours:sum'],
             order='hours:sum desc', limit=TOP_ORGANIZATIONS)]
+
+        # Peralatan dan kendaraan: dihitung per peminjaman, bukan per jam
+        type_labels = dict(ROOM_TYPES)
+        item_total = Report._read_group(used_items, [], ['nbr:sum'])[0][0] or 0
+        items = [{
+            'id': room.id,
+            'name': room.name,
+            'type': room.room_type,
+            'type_label': type_labels.get(room.room_type, ''),
+            'loans': int(nbr),
+        } for room, nbr in Report._read_group(
+            used_items, ['room_id'], ['nbr:sum'], order='nbr:sum desc', limit=TOP_ITEMS)]
 
         pending = self.env['room.booking'].search(
             dash._domain_pending(), order='start_datetime asc, id', limit=QUEUE_SIZE)
@@ -121,6 +138,7 @@ class RoomBookingBoard(models.AbstractModel):
                 'pending': dash.pending_count,
                 'occupancy': dash.occupancy_today,
                 'class_occupancy': dash.class_occupancy_today,
+                'item_loans': dash.item_loans_today,
             },
             'stats': {
                 'total': sum(counts.values()),
@@ -129,11 +147,13 @@ class RoomBookingBoard(models.AbstractModel):
                 'attendance_rate': done / (done + no_show) if (done + no_show) else None,
                 'avg_usage': avg_usage,
                 'class_hours': round(class_hours, 1),
+                'item_loans': int(item_total),
             },
             'states': [{'state': key, 'label': label, 'count': counts.get(key, 0)} for key, label in REPORT_STATES],
             'rooms': rooms,
             'requesters': requesters,
             'organizations': organizations,
+            'items': items,
             'queue': [{
                 'id': booking.id,
                 'reference': booking.name,
