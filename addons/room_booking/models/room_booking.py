@@ -328,6 +328,12 @@ class RoomBooking(models.Model):
                   "Admin Fasilitas.") % {
                     'user': self.user_id.name, 'n': count, 'month': local.strftime('%m/%Y'), 'limit': limit})
 
+    def _check_requester_assignment(self, user_id):
+        """Hanya Approver / Admin Fasilitas yang boleh mengatur pemohon ke akun lain."""
+        if (user_id and user_id != self.env.uid
+                and not self.env.user.has_group('room_booking.group_room_booking_approver')):
+            raise AccessError(_("Pemohon booking hanya dapat berupa akun Anda sendiri."))
+
     # ------------------------------------------------------------------
     # ORM overrides
     # ------------------------------------------------------------------
@@ -335,6 +341,7 @@ class RoomBooking(models.Model):
     def create(self, vals_list):
         if not self.env.su:
             for vals in vals_list:
+                self._check_requester_assignment(vals.get('user_id'))
                 forbidden = {key for key in WORKFLOW_FIELDS if vals.get(key)}
                 if vals.get('state') == 'draft':
                     forbidden.discard('state')
@@ -351,6 +358,8 @@ class RoomBooking(models.Model):
 
     def write(self, vals):
         if not self.env.su:
+            if 'user_id' in vals:
+                self._check_requester_assignment(vals['user_id'])
             if WORKFLOW_FIELDS & set(vals):
                 raise AccessError(_("Status booking hanya bisa diubah lewat tombol proses."))
             if LOCKED_AFTER_DRAFT & set(vals) and any(rec.state != 'draft' for rec in self):

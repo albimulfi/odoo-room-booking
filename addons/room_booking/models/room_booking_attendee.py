@@ -1,7 +1,7 @@
 import logging
 
 from odoo import _, api, fields, models
-from odoo.exceptions import ValidationError
+from odoo.exceptions import AccessError, ValidationError
 
 _logger = logging.getLogger(__name__)
 
@@ -60,12 +60,30 @@ class RoomBookingAttendee(models.Model):
             "Peserta bernama %s sudah tercatat tanpa NIM / NIP. Isi NIM / NIP-nya, atau bedakan namanya "
             "bila ini orang yang berbeda.") % name
 
+    @api.model
+    def _forbid_server_fields(self, vals, creating):
+        """`user_id`, `seq`, dan `source` diisi server (check-in QR memakai sudo). Klien tidak boleh mengaturnya
+        lewat RPC, kalau tidak peserta manual bisa dibuat tampak seperti hasil pindai QR."""
+        if self.env.su:
+            return
+        if creating:
+            blocked = bool(vals.get('user_id') or vals.get('seq') or vals.get('source', 'manual') != 'manual')
+        else:
+            blocked = bool({'user_id', 'seq', 'source', 'booking_id'} & set(vals))
+        if blocked:
+            raise AccessError(_("Data sumber, akun, dan nomor urut peserta diatur oleh sistem."))
+
+    def write(self, vals):
+        self._forbid_server_fields(vals, creating=False)
+        return super().write(vals)
+
     @api.model_create_multi
     def create(self, vals_list):
         taken_by_booking = {}
         guests_by_booking = {}
         prepared = []
         for original in vals_list:
+            self._forbid_server_fields(original, creating=True)
             vals = dict(original)
             if isinstance(vals.get('name'), str):
                 vals['name'] = vals['name'].strip()
