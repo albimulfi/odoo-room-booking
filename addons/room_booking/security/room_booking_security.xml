@@ -25,6 +25,12 @@
         <field name="users" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
     </record>
 
+    <!-- Mahasiswa sebagai pengguna portal (keputusan BA #1, tahap 2): hanya memakai web RuangIn, tanpa backend. -->
+    <record id="group_room_booking_portal" model="res.groups">
+        <field name="name">Mahasiswa (portal)</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_portal'))]"/>
+    </record>
+
     <!-- Pengguna biasa hanya dapat mengakses booking miliknya -->
     <record id="rule_room_booking_user_own" model="ir.rule">
         <field name="name">Booking: pengguna hanya booking miliknya</field>
@@ -55,6 +61,21 @@
         <field name="model_id" ref="model_room_booking_attendee"/>
         <field name="domain_force">[(1, '=', 1)]</field>
         <field name="groups" eval="[(4, ref('group_room_booking_approver'))]"/>
+    </record>
+
+    <!-- Mahasiswa portal: hanya booking dan peserta pada booking miliknya -->
+    <record id="rule_room_booking_portal_own" model="ir.rule">
+        <field name="name">Booking: mahasiswa portal hanya booking miliknya</field>
+        <field name="model_id" ref="model_room_booking"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_room_booking_portal'))]"/>
+    </record>
+
+    <record id="rule_room_booking_attendee_portal_own" model="ir.rule">
+        <field name="name">Peserta hadir: mahasiswa portal hanya pada booking miliknya</field>
+        <field name="model_id" ref="model_room_booking_attendee"/>
+        <field name="domain_force">[('booking_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('group_room_booking_portal'))]"/>
     </record>
 
 </odoo>

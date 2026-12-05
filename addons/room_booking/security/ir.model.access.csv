@@ -15,3 +15,11 @@ access_room_booking_attendee_user,room.booking.attendee.user,model_room_booking_
 access_room_class_schedule_user,room.class.schedule.user,model_room_class_schedule,group_room_booking_user,1,0,0,0
 access_room_class_schedule_manager,room.class.schedule.manager,model_room_class_schedule,group_room_booking_manager,1,1,1,1
 access_room_class_schedule_import_manager,room.class.schedule.import.manager,model_room_class_schedule_import,group_room_booking_manager,1,1,1,1
+access_room_room_portal,room.room.portal,model_room_room,group_room_booking_portal,1,0,0,0
+access_room_facility_tag_portal,room.facility.tag.portal,model_room_facility_tag,group_room_booking_portal,1,0,0,0
+access_room_organization_portal,room.organization.portal,model_room_organization,group_room_booking_portal,1,0,0,0
+access_room_booking_slot_portal,room.booking.slot.portal,model_room_booking_slot,group_room_booking_portal,1,0,0,0
+access_room_class_schedule_portal,room.class.schedule.portal,model_room_class_schedule,group_room_booking_portal,1,0,0,0
+access_room_booking_portal,room.booking.portal,model_room_booking,group_room_booking_portal,1,1,1,0
+access_room_booking_attendee_portal,room.booking.attendee.portal,model_room_booking_attendee,group_room_booking_portal,1,1,1,1
+access_room_availability_wizard_portal,room.availability.wizard.portal,model_room_availability_wizard,group_room_booking_portal,1,1,1,1
