@@ -342,7 +342,7 @@ class RoomBooking(models.Model):
                     raise AccessError(_("Status booking hanya bisa diubah lewat tombol proses."))
         for vals in vals_list:
             if vals.get('name', 'New') == 'New':
-                vals['name'] = self.env['ir.sequence'].next_by_code('room.booking') or 'New'
+                vals['name'] = self.env['ir.sequence'].sudo().next_by_code('room.booking') or 'New'
 
             if not (self.env.su and 'requester_role' in vals):  # selain superuser, nilai dari klien tidak dipercaya
                 owner = self.env['res.users'].sudo().browse(vals.get('user_id') or self.env.uid)
@@ -375,7 +375,7 @@ class RoomBooking(models.Model):
     def _get_approver_users(self):
         """Penerima notifikasi: pengelola ruangan; jika belum ada, semua Approver."""
         self.ensure_one()
-        managers = self.room_id.manager_ids.filtered(lambda u: u.active)
+        managers = self.room_id.sudo().manager_ids.filtered(lambda u: u.active)
         if managers:
             return managers
         group = self.env.ref('room_booking.group_room_booking_approver')
@@ -527,7 +527,7 @@ class RoomBooking(models.Model):
                     _("Waktu mulai booking (%(start)s) sudah lewat. Waktu sekarang: %(now)s. "
                       "Pilih waktu di masa depan.") % {
                         'start': rec._fmt_dt(rec.start_datetime), 'now': rec._fmt_dt(now)})
-            if not rec.room_id.manager_ids.filtered('active'):
+            if not rec.room_id.sudo().manager_ids.filtered('active'):
                 raise ValidationError(
                     _("%s belum memiliki penanggung jawab, sehingga booking belum dapat diajukan. "
                       "Hubungi Admin Fasilitas.") % rec.room_id.name)
