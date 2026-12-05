@@ -35,6 +35,7 @@ Data contoh untuk demo ada di modul terpisah `room_booking_demo` (lihat [docs/de
 Dokumentasi lengkap ada di [docs/api.md](docs/api.md).
 Dokumentasi web mahasiswa ada di [docs/web.md](docs/web.md)
 Panduan deploy (termasuk `dbfilter` yang wajib) ada di [docs/deploy.md](docs/deploy.md).
+Cara menambah dan mengubah akun mahasiswa (pengguna portal) ada di [docs/akun-mahasiswa.md](docs/akun-mahasiswa.md).
 
 ## Menjalankan test
 

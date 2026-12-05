@@ -1,0 +1,3 @@
+name,login,email,room_campus_role,room_campus_number,groups_id/id
+Contoh Mahasiswa Satu,contoh.mhs1@kampus.contoh,contoh.mhs1@kampus.contoh,student,2024990001,room_booking.group_room_booking_portal
+Contoh Mahasiswa Dua,contoh.mhs2@kampus.contoh,contoh.mhs2@kampus.contoh,student,2024990002,room_booking.group_room_booking_portal

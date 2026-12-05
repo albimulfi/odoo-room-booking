@@ -3,9 +3,8 @@
 Hanya untuk demo dan presentasi. **Jangan dipasang di server produksi.**
 
 ## Isinya
-Ruangan contoh, organisasi, akun contoh (login `demo_*@kampus.demo`) termasuk akun Approver (Dekan, Kepala
-Lab), dan riwayat booking beberapa minggu yang tanggalnya relatif terhadap hari ini. Data dimuat sekali,
-saat modul dipasang.
+Ruangan contoh, organisasi, akun contoh (login `demo_*@kampus.demo`) termasuk akun Approver (Dekan, Kepala Lab), dan riwayat booking beberapa minggu yang tanggalnya relatif terhadap hari ini. Data dimuat sekali, saat modul dipasang.
+Akun mahasiswa contoh dibuat sebagai pengguna portal (hanya web RuangIn); dosen dan staf tetap pengguna internal.
 
 ## Pengaman
 - Modul menolak dipasang bila database dibuat tanpa data demo Odoo, kecuali parameter sistem
