@@ -28,8 +28,8 @@ class RoomAvailabilityWizard(models.TransientModel):
             domain = [('capacity', '>=', wiz.attendees)]
             if wiz.room_type:
                 domain.append(('room_type', '=', wiz.room_type))
-            for tag in wiz.facility_tag_ids:
-                domain.append(('facility_tag_ids', 'in', tag.id))
+            for tag_id in wiz.facility_tag_ids._origin.ids:  # id asli; pada record sementara id-nya NewId
+                domain.append(('facility_tag_ids', 'in', [tag_id]))
             rooms = Room.search(domain)
             # 2) Buang ruangan yang bentrok dengan booking Disetujui (termasuk jeda persiapan) atau yang
             #    sedang dipakai kuliah (sudo: booking milik user lain tetap terhitung)
