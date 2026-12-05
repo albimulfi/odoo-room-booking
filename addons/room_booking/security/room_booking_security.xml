@@ -78,4 +78,11 @@
         <field name="groups" eval="[(4, ref('group_room_booking_portal'))]"/>
     </record>
 
+    <!-- Akun portal (share) hanya melihat dirinya sendiri; pengguna internal tidak terpengaruh -->
+    <record id="rule_res_users_share_own" model="ir.rule">
+        <field name="name">Pengguna: akun portal hanya melihat dirinya sendiri</field>
+        <field name="model_id" ref="base.model_res_users"/>
+        <field name="domain_force">[('id', '=', user.id)] if user.share else [(1, '=', 1)]</field>
+    </record>
+
 </odoo>
