@@ -22,6 +22,17 @@ karena layar dilihat semua orang di ruangan). QR diambil ulang saat hitungan hab
 5 detik. Tombol **Layar penuh** memakai Fullscreen API dan meminta layar tetap menyala (Wake Lock, hanya di HTTPS
 atau localhost). Pembaruan berhenti otomatis saat halaman ditutup.
 
+## Akun dan hak akses
+
+Mahasiswa masuk sebagai **pengguna portal** (lihat [akun-mahasiswa.md](akun-mahasiswa.md)): mereka tidak punya
+backend Odoo. Bila mereka membuka `/web` atau `/`, atau masuk lewat `/web/login`, mereka diarahkan ke `/booking`.
+Pengguna internal (dosen, staf) tetap masuk ke backend lewat `/web` dan juga dapat memakai `/booking`.
+
+Mahasiswa portal hanya melihat dan mengubah booking serta peserta miliknya. Ruangan, jadwal terisi (tanpa nama
+pemohon), dan jadwal kuliah bersifat umum. Nama pengelola ruangan dan penyetuju ditampilkan ke pemohon. Akun dan
+kontak pengguna lain, NIM / NIP, serta booking orang lain tertutup, termasuk bagi panggilan RPC Odoo langsung
+(`/web/dataset/call_kw`).
+
 ## Struktur berkas (addons/room_booking_web/static/web/)
 
 `api.js` (pemanggil API) → `core.js` (router, tampilan, notifikasi) → `util.js` (tanggal, alamat)

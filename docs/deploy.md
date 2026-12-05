@@ -25,6 +25,18 @@ Untuk server yang dipakai pengguna sungguhan. Untuk pengembangan di laptop, cuku
    keputusan persetujuan dikirim lewat email.
 7. Jadwalkan **cadangan database** dan folder filestore secara berkala.
 
+## Mahasiswa sebagai pengguna portal
+
+- Mahasiswa dibuat sebagai pengguna portal, bukan pengguna internal. Caranya ada di
+  [akun-mahasiswa.md](akun-mahasiswa.md).
+- Mahasiswa yang membuka `/web` diarahkan ke `/booking`. Tautan **Manage Databases** di halaman login Odoo hanya muncul
+  bila `list_db = True`, jadi pastikan `list_db = False` (butir 1 di atas).
+- Uji cepat setelah deploy, memakai satu akun mahasiswa:
+  1. Masuk di `/booking`: daftar ruangan dan "Booking saya" tampil.
+  2. Buka `/web` di sesi yang sama: harus diarahkan kembali ke `/booking`, backend tidak terbuka.
+  3. Di konsol browser (F12), panggilan `/web/dataset/call_kw/res.users/search_read` dengan `args: [[]]` hanya
+     mengembalikan satu baris (akun itu sendiri), dan filter pada `room_campus_number` ditolak.
+
 ## Menjalankan test di server pengembangan
 
 Test API memakai permintaan HTTP sungguhan, jadi selalu sertakan `--db-filter` yang cocok dengan database test

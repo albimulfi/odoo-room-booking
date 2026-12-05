@@ -71,6 +71,10 @@ dan isian `name`, `identifier`, atau `source` dari klien diabaikan. Akun tanpa N
 `validation_error`). Akun yang sama hanya tercatat sekali per booking (pemindaian ulang menjawab `200` dengan
 `already_recorded: true`). Peserta tanpa akun atau tanpa nomor dicatat manual oleh pemohon.
 
+Semua endpoint dipakai sama oleh semua jenis akun (mahasiswa portal, dosen dan staf internal, Approver). Akun portal
+hanya melihat booking dan peserta miliknya (booking orang lain menjawab `404`). `managers`, `approvers`, dan
+`processed_by` tetap berisi nama pengelola dan penyetuju, karena itu memang ditampilkan ke pemohon.
+
 ## Data pilihan
 
 `GET /meta` mengembalikan `room_types`, `purpose_types`, `booking_states`, `organizations`,
