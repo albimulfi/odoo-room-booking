@@ -131,6 +131,7 @@ class RoomBookingDemo(models.AbstractModel):
         password = self._password()
         user_group = self.env.ref('room_booking.group_room_booking_user')
         approver_group = self.env.ref('room_booking.group_room_booking_approver')
+        portal_group = self.env.ref('room_booking.group_room_booking_portal')
 
         def make(key, name, role, number, group):
             return Users.create({
@@ -141,7 +142,7 @@ class RoomBookingDemo(models.AbstractModel):
         return {
             'pics': {key: make(key, name, 'staff', number, approver_group) for key, name, number in PICS},
             'lecturers': [make(key, name, 'lecturer', number, user_group) for key, name, number in LECTURERS],
-            'students': [make(key, name, 'student', number, user_group) for key, name, number in STUDENTS],
+            'students': [make(key, name, 'student', number, portal_group) for key, name, number in STUDENTS],
         }
 
     def _create_rooms(self, pics):
