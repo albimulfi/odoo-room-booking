@@ -34,5 +34,6 @@ from . import test_api_error_safety
 from . import test_room_kinds
 from . import test_api_as_portal
 from . import test_portal_access
+from . import test_portal_rpc
 
 
