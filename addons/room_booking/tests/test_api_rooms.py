@@ -121,3 +121,19 @@ class TestRoomBookingApiRooms(HttpCase):
         self.assertEqual(items[1]['start'], '2026-12-01T13:00+07:00')
         self.assertEqual(items[2]['start'], '2026-12-08T13:00+07:00')
         self.assertEqual((items[1]['status_label'], items[1]['title']), ('Jadwal kuliah', 'Algoritma'))
+
+    def test_available_filters_by_facility(self):
+        Tag = self.env['room.facility.tag']
+        ac, wifi = Tag.create({'name': 'AC Uji'}), Tag.create({'name': 'Wifi Uji'})
+        self.room_a.facility_tag_ids = ac
+        self._login()
+
+        def ids(**extra):
+            res = self._get('/api/v1/rooms/available', start='2026-12-02T09:00', end='2026-12-02T10:00', **extra)
+            self.assertEqual(res.status_code, 200, res.text)
+            return [item['id'] for item in res.json()['data']['items']]
+
+        self.assertIn(self.room_a.id, ids(facility_ids=str(ac.id)))
+        self.assertNotIn(self.room_b.id, ids(facility_ids=str(ac.id)))                # tidak punya AC
+        self.assertNotIn(self.room_a.id, ids(facility_ids='%d,%d' % (ac.id, wifi.id)))  # semua fasilitas harus dimiliki
+        self.assertIn(self.room_b.id, ids())                                           # tanpa filter: semua ruangan
