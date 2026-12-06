@@ -54,8 +54,7 @@ kontak pengguna lain, NIM / NIP, serta booking orang lain tertutup, termasuk bag
 - Tata letak responsif; di layar sentuh semua tombol, kolom isian, dan menu setinggi minimal 44 piksel.
 - Tautan "Lewati ke konten" muncul saat tombol Tab pertama ditekan.
 - Cincin fokus berwarna hijau tua (putih pada bilah atas dan layar proyektor), kontras lebih dari 3:1.
-- Setiap pindah halaman, fokus dipindah ke judul halaman dan judul tab ikut berganti; tidak ada wilayah
-  `aria-live` yang membacakan seluruh halaman.
+- Setiap pindah halaman, fokus dipindah ke judul halaman dan judul tab ikut berganti; tidak ada wilayah `aria-live` yang membacakan seluruh halaman.
 - Pemberitahuan galat diumumkan sebagai peringatan (`role="alert"`), pemberitahuan lain sebagai status.
-- Jadwal mingguan dapat difokus dengan Tab dan digulir dengan tombol panah; di ponsel ada petunjuk geser.
-  Pembuatan booking lewat klik pada grid selalu punya jalur pengganti, yaitu tombol "Booking ruangan ini".
+- Jadwal mingguan dapat difokus dengan Tab dan digulir dengan tombol panah; di ponsel ada petunjuk geser. Pembuatan booking lewat klik pada grid selalu punya jalur pengganti, yaitu tombol "Booking ruangan ini". 
+- Keadaan halaman: kerangka abu berdenyut saat memuat (tidak bergerak bila pengguna meminta gerakan dikurangi), keadaan kosong dengan tindakan lanjut, galat per bagian dengan tombol "Coba lagi", dan galat satu halaman dengan judul sesuai jenisnya (tidak ada koneksi, tidak punya akses, tidak ditemukan). "Coba lagi" tidak ditawarkan untuk 403 dan 404. Browser yang offline atau kembali online memunculkan pemberitahuan singkat.
