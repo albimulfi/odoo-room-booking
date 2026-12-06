@@ -27,3 +27,8 @@ class TestRoomBookingWebShell(HttpCase):
 
     def test_home_page_script_is_in_the_shell(self):
         self.assertIn('view-home.js', self.url_open('/booking').text)
+
+    def test_stylesheet_has_a_color_for_every_booking_state(self):
+        css = self.url_open('/room_booking_web/static/web/app.css').text
+        for state in ('draft', 'submitted', 'approved', 'done', 'rejected', 'cancelled', 'no_show'):
+            self.assertIn('.badge.%s' % state, css)
