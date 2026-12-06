@@ -159,12 +159,15 @@
       '<a class="btn" href="' + esc(base) + '">Minggu ini</a>' +
       '<a class="btn" href="' + esc(RB.buildHash(base, { week: RB.addDays(week, 7) })) + '" aria-label="Minggu berikutnya">›</a>' +
       '<span class="wk-range">' + esc(RB.dateLabel(week)) + ' – ' + esc(RB.dateLabel(weekEnd)) + '</span></div></section>' +
-      '<div class="wk-scroll" id="wk-root">' + gridHtml(room, slots, week) + '</div>' +
+      '<p class="wk-hint muted small">Geser ke samping untuk melihat hari lainnya.</p>' +
+      '<div class="wk-scroll" id="wk-root" role="region" aria-label="Jadwal mingguan ' + esc(room.name) +
+      '" tabindex="0">' + gridHtml(room, slots, week) + '</div>' +
       '<p class="wk-legend">' +
       '<span><i class="wk-swatch wk-swatch--approved"></i>Terisi (sudah disetujui)</span>' +
       '<span><i class="wk-swatch wk-swatch--class"></i>Jadwal kuliah</span>' +
       '<span><i class="wk-swatch wk-swatch--submitted"></i>Menunggu persetujuan (belum mengunci, jam ini masih bisa diajukan)</span>' +
-      '<span>Klik kotak kosong atau blok menunggu untuk membuat booking pada jam itu.</span></p>');
+      '<span>Klik atau ketuk kotak kosong atau blok menunggu untuk membuat booking pada jam itu. ' +
+      'Pengguna keyboard dapat memakai tombol "Booking ruangan ini".</span></p>');
     bindGrid(document.getElementById('wk-root'), room, openHour, closeHour);
   }
 
