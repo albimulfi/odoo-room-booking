@@ -10,6 +10,15 @@
 
   RB.state = { user: null };
 
+  // Tautan "Lewati ke konten": alamat aplikasi memakai hash (#/...), jadi fokus dipindah lewat skrip.
+  const skipEl = document.getElementById('skip-link');
+  if (skipEl) {
+    skipEl.addEventListener('click', function (event) {
+      event.preventDefault();
+      (viewEl.querySelector('h1') || viewEl).focus();
+    });
+  }
+
   // Semua teks dari server HARUS lewat esc() sebelum masuk ke HTML.
   RB.esc = function (value) {
     const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -18,6 +27,7 @@
   };
 
   RB.toast = function (message, kind) {
+    toastEl.setAttribute('role', kind === 'error' ? 'alert' : 'status');
     toastEl.textContent = message;
     toastEl.className = 'toast ' + (kind || '');
     toastEl.hidden = false;

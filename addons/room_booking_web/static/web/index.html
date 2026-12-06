@@ -3,14 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1e4a45">
   <title>RuangIn</title>
   <link rel="stylesheet" href="/room_booking_web/static/web/app.css?v={{VERSION}}">
 </head>
 <body>
+  <a class="skip-link" id="skip-link" href="#/">Lewati ke konten</a>
   <header class="topbar" id="topbar" hidden>
     <div class="topbar-inner">
       <a class="brand" href="#/">RuangIn</a>
-      <nav>
+      <nav aria-label="Menu utama">
         <a href="#/rooms" data-nav="rooms">Ruangan</a>
         <a href="#/bookings" data-nav="bookings">Booking Saya</a>
       </nav>
@@ -21,7 +23,7 @@
     </div>
   </header>
 
-  <main id="view" class="container" aria-live="polite"></main>
+  <main id="view" class="container" tabindex="-1"></main>
   <footer class="footer">RuangIn · Reservasi ruangan dan fasilitas · Nama Kampus</footer>
   <div id="toast" class="toast" role="status" hidden></div>
 
