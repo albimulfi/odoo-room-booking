@@ -78,7 +78,7 @@ hanya melihat booking dan peserta miliknya (booking orang lain menjawab `404`). 
 ## Data pilihan
 
 `GET /meta` mengembalikan `room_types`, `purpose_types`, `booking_states`, `organizations`,
-dan `facilities` untuk mengisi formulir.
+`facilities`, dan `checkin_early_minutes` (berapa menit sebelum acara check-in dibuka) untuk mengisi formulir.
 
 ## Ruangan
 
@@ -101,7 +101,7 @@ hanya booking Disetujui yang membuat ruangan dianggap terisi
 | GET | `/bookings/<id>/ics` | Unduh berkas kalender `.ics` (Diajukan: tentatif, Disetujui: pasti; pengingat 30 menit). Status lain: `409 calendar_unavailable` |
 | POST | `/bookings/<id>/submit` | Ajukan draf |
 | POST | `/bookings/<id>/cancel` | Hanya pemohon, pengelola ruangan, atau Admin Fasilitas (selain itu 403 forbidden) |
-| POST | `/bookings/<id>/check-in` | Pemohon konfirmasi acara dimulai (booking Disetujui, mulai 15 menit sebelum acara sampai selesai) |
+| POST | `/bookings/<id>/check-in` | Pemohon konfirmasi acara dimulai (booking Disetujui, mulai `checkin_early_minutes` menit sebelum acara, bawaan 15, sampai selesai) |
 
 Contoh membuat booking:
 

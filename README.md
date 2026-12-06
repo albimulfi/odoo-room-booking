@@ -56,6 +56,7 @@ Settings → Technical → System Parameters
 | Key                                 | Bawaan | Fungsi |
 |-------------------------------------|---|---|
 | `room_booking.noshow_grace_minutes` | 15 | Toleransi check-in setelah acara dimulai |
+| `room_booking.checkin_early_minutes` | 15 | Check-in (pemohon dan peserta QR) dibuka sekian menit sebelum acara dimulai (0 = tepat saat mulai). Nilai bukan angka memakai 15 |
 | `room_booking.reminder_hours`       | 24 | Pengingat approver setelah menunggu sekian jam |
 | `room_booking.max_no_show`          | 3 | Batas tidak hadir dalam 30 hari (0 = nonaktif) |
 | `room_booking.buffer_minutes`       | 0 | Jeda persiapan (menit) antara booking Disetujui dan booking berikutnya di ruangan yang sama |
