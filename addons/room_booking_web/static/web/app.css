@@ -293,3 +293,25 @@ input:focus, select:focus, textarea:focus, .wk-scroll:focus-visible {
 @media (max-width: 760px) { .wk-hint { display: block; } }
 
 .toast { bottom: max(24px, env(safe-area-inset-bottom)); }
+/* 12.5c: memuat, kosong, galat */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.skeleton-card {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 16px; margin-bottom: 16px;
+}
+.skeleton-card i { display: block; height: 14px; margin: 8px 0; border-radius: 6px; background: #e3eae8; }
+.skeleton-card i:first-child { width: 45%; height: 18px; }
+.skeleton-card i:last-child { width: 70%; }
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-card i {
+    background: linear-gradient(90deg, #e3eae8 25%, #eff4f2 50%, #e3eae8 75%);
+    background-size: 200% 100%; animation: shimmer 1.4s linear infinite;
+  }
+}
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.empty { text-align: center; padding: 28px 16px; }
+.empty h2 { font-size: 1.15rem; }
+.empty .actions { justify-content: center; }
