@@ -315,3 +315,25 @@ input:focus, select:focus, textarea:focus, .wk-scroll:focus-visible {
 .empty { text-align: center; padding: 28px 16px; }
 .empty h2 { font-size: 1.15rem; }
 .empty .actions { justify-content: center; }
+/* 12.5d: kartu ruangan dan detail booking */
+.room-meta { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 8px 0; font-size: 14px; }
+.room-meta dt { color: var(--muted); }
+.room-meta dd { margin: 0; overflow-wrap: anywhere; }
+.chip-more { background: none; border: 1px dashed var(--line); color: var(--muted); }
+
+.booking { border-left: 4px solid var(--line); }
+.booking.submitted { border-left-color: var(--accent); }
+.booking.approved { border-left-color: var(--ok); }
+.booking.done { border-left-color: var(--primary); }
+.booking.rejected, .booking.cancelled, .booking.no_show { border-left-color: var(--danger); }
+
+.status-note {
+  margin: 12px 0 0; padding: 8px 12px; border-radius: 8px;
+  background: #eef2f6; color: #3d4b5a; border-left: 4px solid #8a97a6;
+}
+.status-note.submitted { background: #fff3d6; color: #7a5200; border-left-color: var(--accent); }
+.status-note.approved { background: #dff3e7; color: #14633a; border-left-color: var(--ok); }
+.status-note.rejected, .status-note.cancelled { background: #fbe3e1; color: #8c1d18; border-left-color: var(--danger); }
+
+.btn.danger { color: var(--danger); border-color: #e6b9b5; }
+.btn.danger:hover:not([disabled]) { background: #fbe3e1; border-color: var(--danger); }
