@@ -2,15 +2,18 @@
     'name': 'Reservasi Ruangan & Fasilitas',
     'version': '17.0.5.0.0',
     'category': 'Services',
-    'summary': 'Booking ruangan/fasilitas dengan approval dan deteksi bentrok jadwal',
+    'summary': 'Reservasi ruangan dan fasilitas kampus: persetujuan, jadwal kuliah, check-in QR, dan REST API',
     'description': """
-Modul reservasi ruangan dan fasilitas:
+Modul reservasi ruangan dan fasilitas kampus:
 
 - Master ruangan/fasilitas beserta kapasitas dan jam operasional
-- Booking dengan kalender, workflow approval, dan deteksi bentrok jadwal
-- Hak akses berbasis role: Pengguna, Approver, Admin Fasilitas
+- Booking dengan kalender, persetujuan, dan deteksi bentrok jadwal (hanya booking Disetujui yang mengunci slot)
+- Jadwal kuliah rutin per semester, termasuk impor CSV
+- Check-in peserta dengan QR yang berganti tiap menit dan GPS opsional per ruangan
+- REST API `/api/v1` yang dipakai aplikasi web mahasiswa di `/booking`
+- Hak akses berbasis peran: Pengguna, Approver, Admin Fasilitas, dan Mahasiswa (portal)
     """,
-    'author': '[Albi Mulfi]',
+    'author': 'Albi Mulfi',
     'website': 'https://github.com/albimulfi/odoo-room-booking',
     'license': 'LGPL-3',
     'depends': ['base', 'mail'],

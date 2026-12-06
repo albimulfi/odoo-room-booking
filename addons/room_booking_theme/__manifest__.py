@@ -3,6 +3,8 @@
     'version': '17.0.1.0.0',
     'summary': 'Tema tampilan untuk sistem reservasi ruangan (RuangIn)',
     'category': 'Theme/Backend',
+    'author': 'Albi Mulfi',
+    'website': 'https://github.com/albimulfi/odoo-room-booking',
     'depends': ['web'],
     'assets': {
         'web._assets_primary_variables': [
