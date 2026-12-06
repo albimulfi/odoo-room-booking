@@ -1,4 +1,8 @@
+from unittest.mock import patch
+
 from odoo.tests import HttpCase, tagged, re
+
+from odoo.addons.room_booking_web.controllers import web
 
 
 @tagged('post_install', '-at_install')
@@ -48,3 +52,23 @@ class TestRoomBookingWebShell(HttpCase):
         css = self.url_open('/room_booking_web/static/web/app.css').text
         for selector in ('.room-meta', '.status-note', '.btn.danger', '.booking.approved'):
             self.assertIn(selector, css)
+
+    def _keep_version_cache(self):
+        saved = list(web._version_cache)
+        self.addCleanup(lambda: web._version_cache.__setitem__(slice(None), saved))
+
+    def test_asset_version_is_computed_once_outside_dev_mode(self):
+        self._keep_version_cache()
+        web._version_cache[:] = []
+        with patch.object(web, '_dev_mode', return_value=False):
+            first = web._asset_version()
+            self.assertTrue(first.isdigit())
+            with patch.object(web.os, 'listdir', side_effect=AssertionError('dihitung ulang')):
+                self.assertEqual(web._asset_version(), first)
+
+    def test_asset_version_is_recomputed_in_dev_mode(self):
+        self._keep_version_cache()
+        web._version_cache[:] = ['sudah-ada']
+        with patch.object(web, '_dev_mode', return_value=True), \
+                patch.object(web.os, 'listdir', return_value=[]):
+            self.assertEqual(web._asset_version(), '0')
