@@ -43,3 +43,8 @@ class TestRoomBookingWebShell(HttpCase):
         script = self.url_open('/room_booking_web/static/web/core.js').text
         for helper in ('RB.loading', 'RB.emptyState', 'RB.showError', 'RB.handleError'):
             self.assertIn(helper, script)
+
+    def test_stylesheet_styles_room_card_status_note_and_danger_button(self):
+        css = self.url_open('/room_booking_web/static/web/app.css').text
+        for selector in ('.room-meta', '.status-note', '.btn.danger', '.booking.approved'):
+            self.assertIn(selector, css)
