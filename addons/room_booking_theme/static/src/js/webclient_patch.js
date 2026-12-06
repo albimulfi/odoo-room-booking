@@ -7,7 +7,9 @@ import { appIconSrc } from "./app_icon";
 import { RbSidebar } from "./sidebar";
 
 // Daftarkan sidebar sebagai komponen WebClient (dipakai template sidebar.xml).
-WebClient.components = { ...WebClient.components, RbSidebar };
+patch(WebClient, {
+    components: { ...WebClient.components, RbSidebar },
+});
 
 // Judul tab browser: "RuangIn" menggantikan "Odoo".
 patch(WebClient.prototype, {
