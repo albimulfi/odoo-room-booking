@@ -21,7 +21,8 @@ ACTIVE_STATES = ('submitted', 'approved')
 LOCKING_STATES = ('approved',)
 # Status yang menghabiskan jatah pengajuan bulanan pemohon (Draft, Ditolak, Dibatalkan tidak dihitung).
 MONTHLY_LIMIT_STATES = ('submitted', 'approved', 'done', 'no_show')
-CHECKIN_EARLY_MINUTES = 15
+# Bawaan bila parameter room_booking.checkin_early_minutes belum diisi.
+DEFAULT_CHECKIN_EARLY_MINUTES = 15
 DT_FORMAT = '%d/%m/%Y %H:%M'
 CHECKIN_CODE_RE = re.compile(r'^(\d{1,10})-([0-9a-f]{20})$')
 # Field yang hanya boleh diubah oleh method alur kerja (ajukan, setujui, tolak, check-in, dst.).
@@ -150,6 +151,12 @@ class RoomBooking(models.Model):
     def _get_buffer_minutes(self):
         """Jeda persiapan antar booking di ruangan yang sama (parameter room_booking.buffer_minutes)."""
         return max(self._get_param_int('buffer_minutes', 0), 0)
+
+
+    @api.model
+    def _get_checkin_early_minutes(self):
+        """Berapa menit sebelum acara dimulai check-in dibuka (parameter room_booking.checkin_early_minutes)."""
+        return max(self._get_param_int('checkin_early_minutes', DEFAULT_CHECKIN_EARLY_MINUTES), 0)
 
     @api.model
     def _find_locking_conflicts(self, room_ids, start, end, exclude=None):
@@ -588,13 +595,14 @@ class RoomBooking(models.Model):
         """Pemohon/petugas konfirmasi bahwa acara benar-benar dimulai."""
         self._check_state(('approved',), _("Hanya booking yang sudah Disetujui yang dapat check-in."))
         now = fields.Datetime.now()
+        early = self._get_checkin_early_minutes()
         for rec in self:
             if rec.check_in_datetime:
                 raise UserError(_("Booking %s sudah check-in.") % rec.name)
-            if now < rec.start_datetime - timedelta(minutes=CHECKIN_EARLY_MINUTES):
+            if now < rec.start_datetime - timedelta(minutes=early):
                 raise ValidationError(
                     _("Check-in baru dibuka %(m)s menit sebelum acara dimulai (%(t)s).") % {
-                        'm': CHECKIN_EARLY_MINUTES, 't': rec._fmt_dt(rec.start_datetime)})
+                        'm': early, 't': rec._fmt_dt(rec.start_datetime)})
             if now > rec.end_datetime:
                 raise ValidationError(_("Waktu booking sudah berakhir, check-in tidak dapat dilakukan."))
         self._workflow_write({'check_in_datetime': now})
@@ -657,7 +665,7 @@ class RoomBooking(models.Model):
     def _qr_window(self):
         """(buka, tutup): sama dengan jendela check-in pemohon."""
         self.ensure_one()
-        return self.start_datetime - timedelta(minutes=CHECKIN_EARLY_MINUTES), self.end_datetime
+        return self.start_datetime - timedelta(minutes=self._get_checkin_early_minutes()), self.end_datetime
 
     def _qr_window_status(self, now=None):
         """'open', 'not_yet', 'closed', atau 'unavailable' (booking belum/tidak berlaku)."""
@@ -705,7 +713,7 @@ class RoomBooking(models.Model):
             messages = {
                 'unavailable': _("Booking ini tidak menerima check-in."),
                 'not_yet': _("Check-in peserta baru dibuka %s menit sebelum acara dimulai.")
-                           % CHECKIN_EARLY_MINUTES,
+                           % self._get_checkin_early_minutes(),
                 'closed': _("Waktu check-in sudah berakhir. "
                             "Minta pemohon mencatat kehadiran Anda secara manual."),
             }
