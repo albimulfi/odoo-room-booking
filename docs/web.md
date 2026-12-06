@@ -47,3 +47,15 @@ kontak pengguna lain, NIM / NIP, serta booking orang lain tertutup, termasuk bag
   `can_record_attendance`); web tidak mengulang aturan statusnya.
 - Aturan bisnis (bentrok, kapasitas, jam operasional) hanya ada di server; web menampilkan pesannya.
 - Cache berkas statis dipatahkan otomatis lewat `?v=` (waktu ubah berkas terbaru).
+
+
+## Ponsel dan aksesibilitas
+
+- Tata letak responsif; di layar sentuh semua tombol, kolom isian, dan menu setinggi minimal 44 piksel.
+- Tautan "Lewati ke konten" muncul saat tombol Tab pertama ditekan.
+- Cincin fokus berwarna hijau tua (putih pada bilah atas dan layar proyektor), kontras lebih dari 3:1.
+- Setiap pindah halaman, fokus dipindah ke judul halaman dan judul tab ikut berganti; tidak ada wilayah
+  `aria-live` yang membacakan seluruh halaman.
+- Pemberitahuan galat diumumkan sebagai peringatan (`role="alert"`), pemberitahuan lain sebagai status.
+- Jadwal mingguan dapat difokus dengan Tab dan digulir dengan tombol panah; di ponsel ada petunjuk geser.
+  Pembuatan booking lewat klik pada grid selalu punya jalur pengganti, yaitu tombol "Booking ruangan ini".
