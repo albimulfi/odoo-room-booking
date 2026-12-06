@@ -167,3 +167,9 @@ class TestRoomBookingApiBookings(ApiHttpCase):
         self.assertEqual(res.status_code, 400)
         self.assertEqual(res.json()['error']['code'], 'validation_error')
         self.assertEqual(self._count('Tanpa PIC'), 0)
+
+    def test_meta_reports_checkin_window(self):
+        self.api_login(self.user)
+        self.assertEqual(self.api_get('/api/v1/meta').json()['data']['checkin_early_minutes'], 15)
+        self.env['ir.config_parameter'].sudo().set_param('room_booking.checkin_early_minutes', '30')
+        self.assertEqual(self.api_get('/api/v1/meta').json()['data']['checkin_early_minutes'], 30)
