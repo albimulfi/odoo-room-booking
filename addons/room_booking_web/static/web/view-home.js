@@ -58,6 +58,9 @@
       '<div class="actions">' + buttons.join('') + '</div>';
   }
 
+   // Alasan dari penyetuju kadang sudah berakhir titik; titik penutup kalimat ditambahkan sendiri.
+  function reasonText(text) { return String(text || '').replace(/[.\s]+$/, ''); }
+
   function attentionItem(booking) {
     const link = '#/bookings/' + booking.id;
     const where = esc(booking.room.name) + ', ' + esc(RB.dateLabel(RB.isoDate(booking.start)));
@@ -66,7 +69,7 @@
         '<a href="' + link + '">Buka dan ajukan</a></li>';
     }
     return '<li><strong>' + esc(booking.purpose) + '</strong> ditolak (' + where + ')' +
-      (booking.reject_reason ? ': ' + esc(booking.reject_reason) : '') + '. ' +
+      (booking.reject_reason ? ': ' + esc(reasonText(booking.reject_reason)) : '') + '. ' +
       '<a href="' + esc(RB.buildHash('#/new', { again: booking.id })) + '">Ajukan ulang</a> · ' +
       '<a href="' + link + '">Detail</a></li>';
   }
