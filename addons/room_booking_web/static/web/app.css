@@ -221,3 +221,44 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .home-list li { margin: 8px 0; }
 .stats { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 16px; }
 .stat strong { display: block; font-size: 2rem; line-height: 1.1; }
+/* 12.5a: tampilan dasar */
+:root {
+  --primary-dark: #1d5f56;
+  --shadow: 0 1px 2px rgba(23, 39, 37, .06), 0 1px 1px rgba(23, 39, 37, .04);
+}
+h1, h2, h3 { line-height: 1.25; letter-spacing: -.01em; }
+.card h1 { font-size: 1.5rem; }
+.card h1 + .muted, .card h2 + .muted { margin-top: 2px; }
+.room-head h2 { margin: 0; }
+.card { box-shadow: var(--shadow); }
+.tile:hover { box-shadow: 0 3px 8px rgba(23, 39, 37, .12); }
+.brand { font-size: 1.15rem; letter-spacing: -.01em; }
+.topbar nav a:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+
+/* Tombol */
+.btn { min-height: 40px; font-weight: 500; line-height: 1.3; }
+.btn:hover:not([disabled]) { background: #f3f8f6; border-color: var(--primary); }
+.btn.primary:hover:not([disabled]) { background: var(--primary-dark); border-color: var(--primary-dark); }
+.btn.link { min-height: 0; }
+.btn.link:hover { background: none; border-color: transparent; text-decoration-thickness: 2px; }
+
+/* Kolom isian */
+input:hover, select:hover, textarea:hover { border-color: #b9c9c5; }
+input, select { min-height: 40px; }
+textarea { resize: vertical; }
+input:disabled, select:disabled, textarea:disabled { background: var(--bg); color: var(--muted); }
+.check input { min-height: 0; }
+
+/* Label status: warna huruf ikut dibedakan agar kontras cukup */
+.badge { font-weight: 500; color: #3d4b5a; white-space: nowrap; }
+.badge.draft { background: #e8edf3; color: #3d4b5a; }
+.badge.submitted { background: #fff3d6; color: #7a5200; }
+.badge.approved { background: #dff3e7; color: #14633a; }
+.badge.done { background: #dcece9; color: #1b5c53; }
+.badge.rejected, .badge.cancelled, .badge.no_show { background: #fbe3e1; color: #8c1d18; }
+.chip { color: #2f4642; }
+.toast { box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .tile, .topbar nav a { transition: background-color .12s, border-color .12s, box-shadow .12s; }
+}
