@@ -211,3 +211,13 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .display-qr img, .display-timer { width: min(80vw, 50vh); }
 }
 @media (prefers-reduced-motion: reduce) { .display-bar { transition: none; } }
+/* Beranda */
+.hero { border-left: 6px solid var(--accent); }
+.hero-actions { margin-top: 12px; }
+.next-label { margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--primary); }
+.next-when { margin: 4px 0; font-size: 1.15rem; font-weight: 600; }
+.attention { border-color: var(--accent); background: #fffaf0; }
+.home-list { margin: 8px 0 0; padding-left: 18px; }
+.home-list li { margin: 8px 0; }
+.stats { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 16px; }
+.stat strong { display: block; font-size: 2rem; line-height: 1.1; }
