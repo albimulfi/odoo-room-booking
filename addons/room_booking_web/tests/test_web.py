@@ -38,3 +38,8 @@ class TestRoomBookingWebShell(HttpCase):
         self.assertIn('id="skip-link"', html)
         self.assertIn('aria-label="Menu utama"', html)
         self.assertIn('name="theme-color"', html)
+
+    def test_shared_state_helpers_are_served(self):
+        script = self.url_open('/room_booking_web/static/web/core.js').text
+        for helper in ('RB.loading', 'RB.emptyState', 'RB.showError', 'RB.handleError'):
+            self.assertIn(helper, script)
