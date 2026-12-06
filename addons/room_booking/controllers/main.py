@@ -198,6 +198,7 @@ class RoomBookingApi(http.Controller):
                 {'value': key, 'label': label} for key, label in env['room.booking']._fields['state'].selection],
             'organizations': [{'id': org.id, 'name': org.name} for org in env['room.organization'].search([])],
             'facilities': [{'id': tag.id, 'name': tag.name} for tag in env['room.facility.tag'].search([])],
+            'checkin_early_minutes': env['room.booking']._get_checkin_early_minutes(),
         })
 
     @http.route(API_PREFIX + '/bookings', type='http', auth='public', methods=['POST'], csrf=False)
