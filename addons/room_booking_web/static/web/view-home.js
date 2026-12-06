@@ -3,7 +3,7 @@
 
   const RB = window.RB;
   const esc = RB.esc;
-  const EARLY_MINUTES = 15;   // sama dengan jendela check-in di server
+  const DEFAULT_EARLY_MINUTES = 15;   // dipakai bila server tidak menyebutkan jendela check-in
   const NEAR_MINUTES = 60;    // QR di layar ditawarkan mulai satu jam sebelum acara
   const REJECTED_DAYS = 14;   // pengajuan ditolak yang masih ditampilkan
 
@@ -37,12 +37,12 @@
     });
   }
 
-  function nextHtml(booking, now) {
+  function nextHtml(booking, now, earlyMinutes) {
     const link = '#/bookings/' + booking.id;
     const ongoing = startsAt(booking) <= now;
     const untilStart = startsAt(booking) - now;
     const buttons = [];
-    if (booking.can_check_in && untilStart <= EARLY_MINUTES * 60000) {
+    if (booking.can_check_in && untilStart <= earlyMinutes * 60000) {
       buttons.push('<button class="btn primary" type="button" data-checkin="' + booking.id + '">Check-in</button>');
     }
     if (booking.can_record_attendance && untilStart <= NEAR_MINUTES * 60000) {
@@ -109,11 +109,15 @@
       safe(RB.api.get('/bookings', { state: 'draft', date_from: today + 'T00:00', limit: 3 })),
       safe(RB.api.get('/bookings', {
         state: 'rejected', date_from: RB.addDays(today, -REJECTED_DAYS) + 'T00:00', limit: 3 })),
+      safe(RB.getMeta()),
     ]);
     const approved = results[0];
     const waiting = results[1];
     const drafts = results[2];
     const rejected = results[3];
+    const meta = results[4];
+    const earlyMinutes = meta && Number.isFinite(meta.checkin_early_minutes)
+      ? meta.checkin_early_minutes : DEFAULT_EARLY_MINUTES;
 
     const nextBox = document.getElementById('home-next');
     if (!nextBox) { return; }   // pengguna sudah pindah halaman
@@ -125,7 +129,7 @@
     if (approved === null) {
       nextBox.innerHTML = '<p class="error">Jadwal belum dapat dimuat. Muat ulang halaman.</p>';
     } else if (coming.length) {
-      nextBox.innerHTML = nextHtml(coming[0], now);
+      nextBox.innerHTML = nextHtml(coming[0], now, earlyMinutes);
       nextBox.querySelectorAll('[data-checkin]').forEach(function (button) {
         button.addEventListener('click', function () { checkIn(button).catch(RB.handleError); });
       });
