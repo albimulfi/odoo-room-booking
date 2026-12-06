@@ -262,3 +262,34 @@ input:disabled, select:disabled, textarea:disabled { background: var(--bg); colo
 @media (prefers-reduced-motion: no-preference) {
   .btn, .tile, .topbar nav a { transition: background-color .12s, border-color .12s, box-shadow .12s; }
 }
+/* 12.5b: ponsel dan aksesibilitas */
+.skip-link {
+  position: absolute; left: 8px; top: -64px; z-index: 100;
+  background: #fff; color: var(--chrome); font-weight: 600;
+  padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line);
+}
+.skip-link:focus { top: 8px; }
+main:focus { outline: none; }
+
+/* Cincin fokus: hijau tua (kontras lebih dari 3:1 pada latar terang), putih pada latar gelap */
+a:focus-visible, button:focus-visible, .btn:focus-visible,
+input:focus, select:focus, textarea:focus, .wk-scroll:focus-visible {
+  outline: 3px solid var(--primary-dark); outline-offset: 2px;
+}
+.topbar a:focus-visible, .topbar button:focus-visible,
+.display a:focus-visible, .display .btn:focus-visible { outline-color: #fff; }
+
+/* Layar sentuh: sasaran sentuh minimal 44px, termasuk tablet */
+@media (pointer: coarse) {
+  .btn, input, select, textarea { min-height: 44px; }
+  .btn.link { min-height: 0; padding: 10px 8px; }
+  .topbar nav a { padding: 10px 12px; }
+  .check { padding: 6px 0; }
+  .check input { min-height: 0; width: 20px; height: 20px; }
+}
+
+/* Petunjuk geser pada jadwal mingguan */
+.wk-hint { display: none; margin: 0 0 6px; }
+@media (max-width: 760px) { .wk-hint { display: block; } }
+
+.toast { bottom: max(24px, env(safe-area-inset-bottom)); }
