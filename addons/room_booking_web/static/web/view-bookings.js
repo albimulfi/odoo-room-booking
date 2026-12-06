@@ -19,11 +19,11 @@
 
   function bookingItem(booking) {
     const link = '#/bookings/' + booking.id;
-    return '<article class="card booking">' +
+    return '<article class="card booking ' + esc(booking.state) + '">' +
       '<div class="room-head"><div><h2><a href="' + link + '">' + esc(booking.purpose) + '</a></h2>' +
       '<p class="muted">' + esc(booking.reference) + ' · ' + esc(booking.room.name) + '</p></div>' +
       badge(booking) + '</div>' +
-      '<p>' + esc(when(booking)) + '</p>' +
+      '<p><strong>' + esc(when(booking)) + '</strong></p>' +
       '<p class="muted">' + booking.attendees + ' peserta terdaftar' +
       (booking.organization ? ' · ' + esc(booking.organization.name) : '') + '</p>' +
       '<div class="actions"><a class="btn" href="' + link + '">Lihat detail</a></div></article>';
@@ -95,9 +95,38 @@ const ACTIONS = {
     return iso ? RB.dateLabel(RB.isoDate(iso)) + ', ' + RB.isoTime(iso) : '';
   }
 
+    // Kotak status: menjelaskan kondisi booking sekarang dan apa artinya bagi pemohon.
+  function statusNote(booking) {
+    const approvers = booking.approvers || [];
+    let text = '';
+    switch (booking.state) {
+      case 'draft':
+        text = 'Booking ini belum diajukan. Tekan Ajukan agar diproses oleh penyetuju.';
+        break;
+      case 'submitted':
+        text = 'Menunggu persetujuan' + (approvers.length ? ' dari ' + approvers.join(', ') : '') +
+          '. Jam ini belum terkunci sampai disetujui.';
+        break;
+      case 'approved':
+        text = 'Disetujui. Jam ini sudah terkunci untuk kegiatan Anda.';
+        break;
+      case 'rejected':
+        text = 'Ditolak' + (booking.reject_reason
+          ? ': ' + String(booking.reject_reason).replace(/[.\s]+$/, '') : '') + '.';
+        break;
+      case 'cancelled':
+        text = 'Booking ini dibatalkan.';
+        break;
+      default:
+        return '';
+    }
+    return '<p class="status-note ' + esc(booking.state) + '">' + esc(text) + '</p>';
+  }
+
   function detailHtml(booking) {
     const rows = [
-      ['Ruangan', booking.room.name + ' (' + booking.room.code + ')'],
+      ['Ruangan', booking.room.name + ' (' + booking.room.code + ')',
+        '#/rooms/' + booking.room.id + '/schedule?week=' + RB.isoDate(booking.start)],
       ['Waktu', when(booking)],
       ['Durasi', formatHours(booking.duration_hours)],
       ['Kategori', booking.purpose_type_label],
@@ -105,27 +134,23 @@ const ACTIONS = {
       ['Peserta terdaftar', booking.attendees],
       ['Catatan', booking.notes],
       ['Diajukan', stamp(booking.submitted_at)],
-      ['Menunggu persetujuan', (booking.approvers || []).join(', ')],
       ['Diproses oleh', booking.processed_by],
       ['Check-in', stamp(booking.checked_in_at)],
-      ['Alasan penolakan', booking.reject_reason],
     ];
 
     const list = rows.filter(function (row) {
       return row[1] !== null && row[1] !== undefined && row[1] !== '';
     }).map(function (row) {
-      return '<dt>' + esc(row[0]) + '</dt><dd>' + esc(row[1]) + '</dd>';
+      const value = row[2] ? '<a href="' + esc(row[2]) + '">' + esc(row[1]) + '</a>' : esc(row[1]);
+      return '<dt>' + esc(row[0]) + '</dt><dd>' + value + '</dd>';
     }).join('');
 
-    const buttons = [];
+        const buttons = [];
     if (booking.can_check_in) {
       buttons.push('<button class="btn primary" type="button" data-act="checkin">Check-in</button>');
     }
     if (booking.can_submit) {
       buttons.push('<button class="btn primary" type="button" data-act="submit">Ajukan</button>');
-    }
-    if (booking.can_cancel) {
-      buttons.push('<button class="btn" type="button" data-act="cancel">Batalkan</button>');
     }
     if (booking.state !== 'draft') {
       buttons.push('<a class="btn" href="' + esc(RB.buildHash('#/new', { again: booking.id })) + '">Booking ulang</a>');
@@ -136,10 +161,14 @@ const ACTIONS = {
     if (booking.can_record_attendance) {
       buttons.push('<a class="btn" href="#/bookings/' + booking.id + '/display">Tampilkan di layar</a>');
     }
+    if (booking.can_cancel) {
+      buttons.push('<button class="btn danger" type="button" data-act="cancel">Batalkan</button>');
+    }
 
     return '<p><a href="#/bookings">‹ Booking Saya</a></p>' +
       '<section class="card"><div class="room-head"><div><h1>' + esc(booking.purpose) + '</h1>' +
       '<p class="muted">' + esc(booking.reference) + '</p></div>' + badge(booking) + '</div>' +
+      statusNote(booking) +
       '<dl class="details">' + list + '</dl>' +
       '<p class="error" id="detail-error" role="alert" hidden></p>' +
       (buttons.length ? '<div class="actions">' + buttons.join('') + '</div>' : '') +

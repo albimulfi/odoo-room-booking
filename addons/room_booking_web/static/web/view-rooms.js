@@ -3,6 +3,8 @@
 
   const RB = window.RB;
   const esc = RB.esc;
+  const ITEM_TYPES = ['equipment', 'vehicle'];   // barang: kapasitas "orang" tidak bermakna
+  const MAX_CHIPS = 6;
 
   function formHtml(meta, query) {
     const types = ['<option value="">Semua tipe</option>'].concat(meta.room_types.map(function (type) {
@@ -67,19 +69,30 @@
     document.getElementById('room-reset').addEventListener('click', function () { RB.go('#/rooms'); });
   }
 
-  function roomCard(room, query) {
-    const chips = room.facilities.map(function (facility) {
+    function roomCard(room, query) {
+    const isItem = ITEM_TYPES.indexOf(room.room_type) >= 0;
+    const facilities = room.facilities || [];
+    const chips = facilities.slice(0, MAX_CHIPS).map(function (facility) {
       return '<span class="chip">' + esc(facility.name) + '</span>';
+    }).join('') + (facilities.length > MAX_CHIPS
+      ? '<span class="chip chip-more" title="' + esc(facilities.slice(MAX_CHIPS).map(function (facility) {
+        return facility.name;
+      }).join(', ')) + '">+' + (facilities.length - MAX_CHIPS) + ' lainnya</span>' : '');
+    const meta = [
+      ['Lokasi', room.location],
+      ['Jam operasional', room.opening_time + '–' + room.closing_time],
+      ['Penanggung jawab', (room.managers || []).join(', ')],
+    ].filter(function (row) { return row[1]; }).map(function (row) {
+      return '<dt>' + esc(row[0]) + '</dt><dd>' + esc(row[1]) + '</dd>';
     }).join('');
-    const detail = [room.code, room.room_type_label, room.location].filter(Boolean).map(esc).join(' · ');
     const bookHash = RB.buildHash('#/new', {
       room: room.id, date: query.date, from: query.from, to: query.to, n: query.n,
     });
     return '<article class="card room">' +
-      '<div class="room-head"><div><h2>' + esc(room.name) + '</h2><p class="muted">' + detail + '</p></div>' +
-      '<span class="badge">' + room.capacity + ' orang</span></div>' +
-      '<p class="muted">Jam operasional ' + esc(room.opening_time) + '–' + esc(room.closing_time) + '</p>' +
-      ((room.managers || []).length ? '<p class="muted">Penanggung jawab: ' + esc(room.managers.join(', ')) + '</p>' : '') +
+      '<div class="room-head"><div><h2>' + esc(room.name) + '</h2>' +
+      '<p class="muted">' + [room.code, room.room_type_label].filter(Boolean).map(esc).join(' · ') + '</p></div>' +
+      (isItem ? '' : '<span class="badge">' + room.capacity + ' orang</span>') + '</div>' +
+      '<dl class="room-meta">' + meta + '</dl>' +
       (chips ? '<div class="chips">' + chips + '</div>' : '') +
       '<div class="actions">' +
       '<a class="btn" href="' + esc(RB.buildHash('#/rooms/' + room.id + '/schedule', { week: query.date })) + '">Lihat jadwal</a>' +
