@@ -8,7 +8,7 @@ dan hanya memakai API `/api/v1` (lihat `api.md`), sehingga aturan bisnis sama de
 | Alamat | Isi | Endpoint yang dipakai |
 |---|---|---|
 | `#/login` | Masuk | `POST /auth/login` |
-| `#/` | Beranda: kegiatan 7 hari ke depan, antrean persetujuan | `GET /bookings` |
+| `#/` | Beranda: tindakan utama (Cari ruangan, Ruangan kosong sekarang), kegiatan berikutnya dengan Check-in cepat (mulai 15 menit sebelum acara) dan QR di layar, daftar yang perlu perhatian (booking belum diajukan, pengajuan ditolak 14 hari terakhir), ringkasan status, dan jadwal 7 hari ke depan | `GET /bookings`, `POST /bookings/<id>/check-in` |
 | `#/rooms` | Cari ruangan (filter tanggal, jam, peserta, tipe, fasilitas) | `GET /rooms`, `/rooms/available`, `/rooms/<id>/slots` |
 | `#/rooms/<id>/schedule?week=YYYY-MM-DD` | Jadwal mingguan satu ruangan. Kotak Terisi (sudah disetujui) tidak bisa diklik. Pengajuan yang menunggu persetujuan digabung per jam dengan jumlahnya dan tidak mengunci slot, jadi klik di atasnya tetap membuka formulir booking | `GET /rooms/<id>`, `GET /rooms/<id>/slots` |
 | `#/new?room=..&date=..&from=..&to=..&n=..` atau `#/new?again=<id booking>` | Formulir booking baru; `again` menyalin booking lama (tanggal diusulkan minggu berikutnya) | `GET /bookings/<id>`, `GET /rooms/<id>`, `POST /bookings` || `#/bookings/<id>` | Detail, ajukan, batalkan, check-in, kehadiran peserta | `GET /bookings/<id>`, `POST .../submit`, `.../cancel`, `.../check-in`, `GET/POST/DELETE .../attendees` |
