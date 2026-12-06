@@ -137,6 +137,7 @@
     const week = RB.weekStart(/^\d{4}-\d{2}-\d{2}$/.test(query.week || '') ? query.week : RB.today());
     const weekEnd = RB.addDays(week, 6);
 
+    RB.setView(RB.loading('Memuat jadwal', 3));
     const results = await Promise.all([
       RB.api.get('/rooms/' + roomId),
       RB.api.get('/rooms/' + roomId + '/slots', { date_from: week, date_to: RB.addDays(week, 7) }),

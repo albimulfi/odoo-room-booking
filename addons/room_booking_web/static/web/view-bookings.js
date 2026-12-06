@@ -54,7 +54,7 @@
     RB.setView('<section class="card"><div class="room-head"><h1>Booking Saya</h1>' +
       '<a class="btn primary" href="#/rooms">Booking baru</a></div>' +
       '<label>Status<select id="state-filter">' + stateOptions + '</select></label></section>' +
-      '<div id="list"><p class="muted">Memuat booking…</p></div>');
+      '<div id="list">' + RB.loading('Memuat booking', 2) + '</div>');
     document.getElementById('state-filter').addEventListener('change', function (event) {
       RB.go(RB.buildHash('#/bookings', { state: event.target.value }));
     });
@@ -66,14 +66,15 @@
         state: query.state, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE,
       });
     } catch (error) {
-      if (error.status === 401) { throw error; }
-      box.innerHTML = '<p class="error">' + esc(error.message) + '</p>';
+      RB.showError(box, error, function () { return renderList(match); });
       return;
     }
     if (!data.items.length) {
-      box.innerHTML = '<section class="card"><p class="muted">' +
-        (query.state ? 'Tidak ada booking dengan status ini.' : 'Belum ada booking. Mulai dengan mencari ruangan.') +
-        '</p></section>';
+      box.innerHTML = query.state
+        ? RB.emptyState('Tidak ada booking dengan status ini', 'Pilih status lain untuk melihat booking Anda.',
+          '<a class="btn" href="#/bookings">Tampilkan semua status</a>')
+        : RB.emptyState('Belum ada booking', 'Cari ruangan yang kosong, lalu ajukan booking pertama Anda.',
+          '<a class="btn primary" href="#/rooms">Cari ruangan</a>');
       return;
     }
     box.innerHTML = '<p class="muted results-head">' + data.total + ' booking</p>' +
@@ -335,6 +336,7 @@ const ACTIONS = {
   }
 
   async function renderDetail(match) {
+    RB.setView(RB.loading('Memuat booking', 2));
     showDetail(await RB.api.get('/bookings/' + match[1]));
   }
 

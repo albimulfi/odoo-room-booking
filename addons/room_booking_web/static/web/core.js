@@ -54,6 +54,16 @@
     });
   };
 
+    function errorTitle(error) {
+    switch (error && error.status) {
+      case 0: return 'Tidak ada koneksi';
+      case 403: return 'Tidak punya akses';
+      case 404: return 'Tidak ditemukan';
+      default: return 'Terjadi kesalahan';
+    }
+  }
+
+  // Galat satu halaman penuh. Coba lagi hanya ditawarkan bila mengulang memang mungkin menolong.
   RB.handleError = function (error) {
     if (error && error.status === 401) {
       RB.state.user = null;
@@ -62,11 +72,44 @@
       return;
     }
     const message = (error && error.message) || 'Terjadi kesalahan.';
-    const title = error && error.status === 0 ? 'Tidak ada koneksi' : 'Terjadi kesalahan';
-    RB.setView('<section class="card"><h1>' + title + '</h1><p class="error">' +
-      RB.esc(message) + '</p><button class="btn" type="button" id="retry">Coba lagi</button></section>');
-    document.getElementById('retry').addEventListener('click', function () { RB.route(); });
+    const canRetry = !error || (error.status !== 403 && error.status !== 404);
+    RB.setView('<section class="card"><h1>' + errorTitle(error) + '</h1><p class="error">' +
+      RB.esc(message) + '</p><div class="actions">' +
+      (canRetry ? '<button class="btn primary" type="button" id="retry">Coba lagi</button>' : '') +
+      '<a class="btn" href="#/">Ke beranda</a></div></section>');
+    if (canRetry) {
+      document.getElementById('retry').addEventListener('click', function () { RB.route(); });
+    }
   };
+
+  // Kerangka pemuatan: kartu abu yang berdenyut selama data diambil.
+  RB.loading = function (label, rows) {
+    let html = '<div class="skeleton" role="status"><span class="sr-only">' + RB.esc(label) + '…</span>';
+    for (let index = 0; index < (rows || 2); index += 1) {
+      html += '<div class="skeleton-card" aria-hidden="true"><i></i><i></i><i></i></div>';
+    }
+    return html + '</div>';
+  };
+
+  // Daftar kosong: judul, penjelasan singkat, dan satu tindakan lanjut (actionsHtml adalah HTML tepercaya).
+  RB.emptyState = function (title, text, actionsHtml) {
+    return '<section class="card empty"><h2>' + RB.esc(title) + '</h2><p class="muted">' + RB.esc(text) + '</p>' +
+      (actionsHtml ? '<div class="actions">' + actionsHtml + '</div>' : '') + '</section>';
+  };
+
+  // Galat pada satu bagian halaman: pesan jelas dan tombol Coba lagi. Sesi berakhir (401) diteruskan.
+  RB.showError = function (box, error, retry) {
+    if (error && error.status === 401) { throw error; }
+    box.innerHTML = '<section class="card"><h2>' + errorTitle(error) + '</h2><p class="error" role="alert">' +
+      RB.esc((error && error.message) || 'Terjadi kesalahan.') + '</p>' +
+      '<button class="btn" type="button" data-retry>Coba lagi</button></section>';
+    box.querySelector('[data-retry]').addEventListener('click', function () {
+      Promise.resolve(retry()).catch(RB.handleError);
+    });
+  };
+
+  window.addEventListener('offline', function () { RB.toast('Koneksi internet terputus.', 'error'); });
+  window.addEventListener('online', function () { RB.toast('Koneksi kembali.', 'ok'); });
 
   function renderTopbar() {
     const user = RB.state.user;

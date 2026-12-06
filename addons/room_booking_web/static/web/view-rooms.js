@@ -97,7 +97,7 @@
       box.innerHTML = '<p class="error">Jam selesai harus setelah jam mulai.</p>';
       return;
     }
-    box.innerHTML = '<p class="muted">Memuat ruangan…</p>';
+    box.innerHTML = RB.loading('Memuat ruangan', 2);
     let data;
     try {
       if (hasWindow) {
@@ -114,8 +114,7 @@
         });
       }
     } catch (error) {
-      if (error.status === 401) { throw error; }
-      box.innerHTML = '<p class="error">' + esc(error.message) + '</p>';
+      RB.showError(box, error, function () { return loadResults(query, box); });
       return;
     }
 
@@ -123,9 +122,9 @@
       ? 'Ruangan kosong · ' + esc(RB.dateLabel(query.date)) + ', ' + esc(query.from) + '–' + esc(query.to)
       : 'Semua ruangan';
     if (!data.items.length) {
-      box.innerHTML = '<section class="card"><h2>' + heading + '</h2>' +
-        '<p class="muted">Tidak ada ruangan yang cocok. Coba ubah jam, kurangi jumlah peserta, ' +
-        'atau kurangi fasilitas yang dipilih.</p></section>';
+      box.innerHTML = RB.emptyState('Tidak ada ruangan yang cocok',
+        'Coba ubah jam, kurangi jumlah peserta, atau kurangi fasilitas yang dipilih.',
+        '<a class="btn" href="#/rooms">Lihat semua ruangan</a>');
       return;
     }
     box.innerHTML = '<h2 class="results-head">' + heading + ' (' + data.total + ')</h2>' +
