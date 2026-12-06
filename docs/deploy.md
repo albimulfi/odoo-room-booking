@@ -41,3 +41,10 @@ Untuk server yang dipakai pengguna sungguhan. Untuk pengembangan di laptop, cuku
 
 Test API memakai permintaan HTTP sungguhan, jadi selalu sertakan `--db-filter` yang cocok dengan database test
 (lihat README).
+
+
+## Memperbarui modul
+
+Versi berkas web (`?v=` pada JS dan CSS di `/booking`) dihitung sekali saat server mulai. Setelah memperbarui
+modul, jalankan `-u room_booking_web` lalu **restart server**, supaya browser pengguna mengambil berkas baru.
+Pada mode dev (`--dev`) versi dihitung ulang tiap permintaan.
