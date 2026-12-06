@@ -32,3 +32,9 @@ class TestRoomBookingWebShell(HttpCase):
         css = self.url_open('/room_booking_web/static/web/app.css').text
         for state in ('draft', 'submitted', 'approved', 'done', 'rejected', 'cancelled', 'no_show'):
             self.assertIn('.badge.%s' % state, css)
+
+    def test_shell_has_skip_link_and_labelled_navigation(self):
+        html = self.url_open('/booking').text
+        self.assertIn('id="skip-link"', html)
+        self.assertIn('aria-label="Menu utama"', html)
+        self.assertIn('name="theme-color"', html)
