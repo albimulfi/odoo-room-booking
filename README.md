@@ -64,6 +64,7 @@ Data contoh untuk demo ada di modul terpisah `room_booking_demo` (lihat [docs/de
 | [docs/jadwal-kuliah.md](docs/jadwal-kuliah.md) | Jadwal kuliah rutin dan impor CSV |
 | [docs/dashboard.md](docs/dashboard.md) | Dashboard dan okupansi |
 | [docs/demo.md](docs/demo.md) | Modul data demo |
+| [CHANGELOG.md](CHANGELOG.md) | Riwayat perubahan |
 
 ## Menjalankan test
 
