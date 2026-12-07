@@ -438,6 +438,24 @@ class RoomBooking(models.Model):
                 partner_ids=partners.ids,
                 subtype_xmlid='mail.mt_comment')
 
+    @api.model
+    def action_open_pending(self):
+        """Antrean Perlu Persetujuan menurut wewenang pengguna saat ini.
+        Admin Fasilitas melihat semua pengajuan; Approver hanya pengajuan pada ruangan yang
+        dikelolanya (atau ruangan lama tanpa pengelola) dan bukan miliknya sendiri."""
+        action = self.env['ir.actions.act_window'].sudo()._for_xml_id(
+            'room_booking.room_booking_pending_action')
+        user = self.env.user
+        domain = [('state', '=', 'submitted')]
+        if not user.has_group('room_booking.group_room_booking_manager'):
+            domain += [
+                ('user_id', '!=', user.id),
+                '|', ('room_id.manager_ids', 'in', [user.id]),
+                ('room_id.manager_ids', '=', False),
+            ]
+        action['domain'] = domain
+        return action
+
     # ------------------------------------------------------------------
     # Workflow
     # ------------------------------------------------------------------

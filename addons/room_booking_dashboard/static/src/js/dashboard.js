@@ -50,7 +50,7 @@ export class RoomBookingDashboard extends Component {
     }
 
     openPending() {
-        this.action.doAction("room_booking.room_booking_pending_action");
+        this.action.doAction("room_booking.room_booking_pending_server_action");
     }
 
     openBookings() {

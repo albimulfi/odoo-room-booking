@@ -175,9 +175,15 @@
         <field name="res_model">room.booking</field>
         <field name="view_mode">tree,form,calendar</field>
         <field name="domain">[('state', '=', 'submitted')]</field>
-        <field name="context">{'search_default_filter_to_process': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Tidak ada booking yang menunggu persetujuan</p>
         </field>
+    </record>
+
+    <record id="room_booking_pending_server_action" model="ir.actions.server">
+        <field name="name">Perlu Persetujuan</field>
+        <field name="model_id" ref="model_room_booking"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open_pending()</field>
     </record>
 </odoo>

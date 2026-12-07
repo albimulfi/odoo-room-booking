@@ -38,5 +38,6 @@ from . import test_portal_rpc
 from . import test_portal_provisioning
 from . import test_manifest
 from . import test_checkin_window
+from . import test_pending_queue
 
 

@@ -19,7 +19,7 @@
               groups="room_booking.group_room_booking_user"/>
 
     <menuitem id="menu_room_booking_pending" name="Perlu Persetujuan"
-              action="room_booking_pending_action" sequence="45"
+              action="room_booking_pending_server_action" sequence="45"
               web_icon="room_booking,static/description/icons/persetujuan.svg"
               groups="room_booking.group_room_booking_approver"/>
 
