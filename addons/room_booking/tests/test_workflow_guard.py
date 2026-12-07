@@ -27,7 +27,8 @@ class TestBookingWorkflowGuard(TransactionCase):
             'name': 'Ruang Penjaga', 'code': 'GRD-1', 'capacity': 20,
             'opening_hour': 0.0, 'closing_hour': 24.0,
             'manager_ids': [(6, 0, [cls.pic.id])]})
-        cls.start = fields.Datetime.now() + timedelta(days=3)
+        cls.start = (fields.Datetime.now() + timedelta(days=3)).replace(
+            hour=3, minute=0, second=0, microsecond=0)
 
     def _vals(self, **extra):
         vals = {

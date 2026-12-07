@@ -32,7 +32,8 @@ class TestRoomBookingApproval(TransactionCase):
         cls.free_room = cls.env['room.room'].create({
             'name': 'Ruang Tanpa PIC', 'code': 'APR-2', 'capacity': 20,
             'opening_hour': 0.0, 'closing_hour': 24.0})
-        cls.start = fields.Datetime.now() + timedelta(days=3)
+        cls.start = (fields.Datetime.now() + timedelta(days=3)).replace(
+            hour=3, minute=0, second=0, microsecond=0)
 
     def _booking(self, room=None, owner=None, state='draft'):
         booking = self.env['room.booking'].create({
