@@ -39,6 +39,12 @@ class TestRoomBookingBoard(TransactionCase):
         cls.room_b = cls.env['room.room'].create({
             'name': 'Board B', 'code': 'BRD-B', 'capacity': 50, 'opening_hour': 0.0, 'closing_hour': 24.0})
         cls.env['room.room'].search([('id', 'not in', (cls.room_a | cls.room_b).ids)]).write({'active': False})
+        # Tes ini menghitung angka mutlak: kosongkan data yang sudah ada (misalnya data demo).
+        # Perubahan ada di dalam transaksi tes dan dibatalkan otomatis di akhir kelas.
+        cls.env.cr.execute('DELETE FROM room_booking_attendee')
+        cls.env.cr.execute('DELETE FROM room_booking')
+        cls.env.cr.execute('DELETE FROM room_class_schedule')
+        cls.env.invalidate_all()
 
     def _booking(self, room, day_offset, start, end, state, user=None, organization=None):
         base = datetime(2026, 10, 14) + timedelta(days=day_offset)
