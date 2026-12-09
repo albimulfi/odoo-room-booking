@@ -2,6 +2,14 @@
 
 Format mengikuti tag Git. Setiap tag menandai satu langkah pengerjaan yang sudah lolos test.
 
+## 0.25 - Hasil UAT dan dokumentasi akhir
+- 0.25.5: test dashboard tidak lagi bergantung pada ada atau tidaknya data demo di database.
+- 0.25.4: antrean Perlu Persetujuan hanya memuat pengajuan yang berada di bawah wewenang pengguna (temuan UAT):
+  Approver melihat ruangan yang dikelolanya, Admin Fasilitas melihat semua. Kartu dashboard memakai antrean yang sama.
+- 0.25.3: jam mulai booking pada test dikunci pagi hari agar test tidak gagal bila dijalankan mendekati tengah malam.
+- 0.25.2: panduan pengguna per peran (`docs/panduan-pengguna.md`).
+- 0.25.1: berkas `CHANGELOG.md`.
+
 ## 0.24 - Dokumentasi dan kerapian (Des 2026)
 - 0.24.1: README dan dokumen alur proses ditulis ulang; aturan ruangan tanpa pengelola dibuat konsisten.
 - 0.23.2: jendela check-in menjadi parameter `room_booking.checkin_early_minutes` (bawaan 15 menit).
