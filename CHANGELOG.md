@@ -2,6 +2,24 @@
 
 Format mengikuti tag Git. Setiap tag menandai satu langkah pengerjaan yang sudah lolos test.
 
+## 1.0.0 - Rilis pertama (Des 2026)
+Rilis pertama RuangIn, sistem reservasi ruangan dan fasilitas kampus berbasis Odoo 17 (enam modul).
+
+Isi rilis:
+- Pencarian ruangan kosong, jadwal mingguan, pengajuan booking dengan validasi otomatis
+  (bentrok, jadwal kuliah, kapasitas, jam operasional, batas bulanan, ketidakhadiran).
+- Persetujuan per ruangan, penolakan otomatis pengajuan bersaing, antrean menurut wewenang.
+- Check-in pemohon dan kehadiran peserta lewat QR yang berganti tiap menit, GPS opsional.
+- Jadwal kuliah rutin dengan impor CSV, dashboard, dan laporan bulanan PDF.
+- Aplikasi web mahasiswa `/booking` untuk ponsel dan akun portal berhak akses terbatas.
+
+Verifikasi: seluruh test otomatis lulus pada pemasangan bersih, dan UAT 80 kasus lulus
+(79 pada pengujian pertama, 1 temuan diperbaiki di 0.25.4).
+
+Batasan yang diketahui: persetujuan hanya di backend, dosen dan staf masih pengguna internal,
+pengajuan yang waktunya terlewat belum ditutup otomatis, email butuh server email keluar.
+Rincian ada di README dan `docs/`.
+
 ## 0.25 - Hasil UAT dan dokumentasi akhir
 - 0.25.5: test dashboard tidak lagi bergantung pada ada atau tidaknya data demo di database.
 - 0.25.4: antrean Perlu Persetujuan hanya memuat pengajuan yang berada di bawah wewenang pengguna (temuan UAT):
