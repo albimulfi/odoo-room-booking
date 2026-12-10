@@ -72,3 +72,16 @@ class TestRoomBookingWebShell(HttpCase):
         with patch.object(web, '_dev_mode', return_value=True), \
                 patch.object(web.os, 'listdir', return_value=[]):
             self.assertEqual(web._asset_version(), '0')
+
+
+@tagged('post_install', '-at_install')
+class TestRoomBookingWebFavicon(HttpCase):
+
+    def test_shell_declares_ruangin_icons_and_they_are_served(self):
+        html = self.url_open('/booking').text
+        for rel in ('icon', 'shortcut icon', 'apple-touch-icon'):
+            self.assertIn('rel="%s"' % rel, html)
+        self.assertNotIn('/web/static/img/favicon.ico', html)
+        for path in re.findall(r'<link rel="[^"]*icon[^"]*"[^>]*href="([^"]+)"', html):
+            res = self.url_open(path)
+            self.assertEqual(res.status_code, 200, path)

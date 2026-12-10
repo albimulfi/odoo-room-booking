@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Ikon tab browser RuangIn menggantikan favicon bawaan Odoo (backend, login, halaman frontend). -->
+    <template id="layout_favicon" inherit_id="web.layout">
+        <xpath expr="//link[@rel='shortcut icon']" position="replace">
+            <link type="image/x-icon" rel="shortcut icon" t-att-href="x_icon or '/room_booking_theme/static/img/favicon.ico'"/>
+            <link type="image/svg+xml" rel="icon" href="/room_booking_theme/static/img/favicon.svg"/>
+            <link type="image/png" rel="icon" sizes="32x32" href="/room_booking_theme/static/img/favicon-32.png"/>
+        </xpath>
+    </template>
+</odoo>

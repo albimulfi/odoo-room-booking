@@ -24,7 +24,7 @@
             'room_booking_theme/static/src/scss/login.scss',
         ],
     },
-    'data': ['views/login_templates.xml'],
+    'data': ['views/login_templates.xml', 'views/layout_templates.xml'],
     'application': False,
     'installable': True,
     'license': 'LGPL-3',

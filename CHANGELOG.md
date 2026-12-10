@@ -2,6 +2,10 @@
 
 Format mengikuti tag Git. Setiap tag menandai satu langkah pengerjaan yang sudah lolos test.
 
+## 1.0.1 - Ikon RuangIn (Des 2026)
+- Favicon bawaan Odoo diganti ikon RuangIn (pintu ruangan terbuka, hijau-teal dan emas): aplikasi web `/booking`
+  (SVG, ICO, PNG 32 px, ikon layar utama ponsel 180 px) serta login dan backend lewat tema.
+
 ## 1.0.0 - Rilis pertama (Des 2026)
 Rilis pertama RuangIn, sistem reservasi ruangan dan fasilitas kampus berbasis Odoo 17 (enam modul).
 
