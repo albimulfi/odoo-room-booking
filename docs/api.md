@@ -30,20 +30,20 @@ milik sendiri.
 
 ## Kode error
 
-| HTTP | `code` | Arti |
-|---|---|---|
-| 400 | `validation_error` | Aturan bisnis menolak (kapasitas, bentrok, jam operasional, status tidak sesuai, dst.). Pesan diambil dari Odoo. |
-| 400 | `missing_field`, `missing_credentials` | Isian wajib kosong |
-| 400 | `invalid_parameter`, `invalid_datetime`, `invalid_range`, `invalid_json`, `no_database` | Isian atau parameter tidak valid |
-| 401 | `unauthorized` | Belum login atau sesi berakhir |
-| 401 | `invalid_credentials` | Login atau password salah |
-| 403 | `forbidden` | Tidak berwenang. Pesan tidak memuat nama model atau grup internal Odoo |
-| 404 | `not_found` | Data tidak ada (atau bukan milik pengguna) |
-| 409 | `duplicate` | Data kembar (mis. NIM yang sama pada satu booking) |
+| HTTP | `code` | Arti                                                                                                                                                     |
+|---|---|----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 400 | `validation_error` | Aturan bisnis menolak (kapasitas, bentrok, jam operasional, status tidak sesuai, dst.). Pesan diambil dari Odoo.                                         |
+| 400 | `missing_field`, `missing_credentials` | Isian wajib kosong                                                                                                                                       |
+| 400 | `invalid_parameter`, `invalid_datetime`, `invalid_range`, `invalid_json`, `no_database` | Isian atau parameter tidak valid                                                                                                                         |
+| 401 | `unauthorized` | Belum login atau sesi berakhir                                                                                                                           |
+| 401 | `invalid_credentials` | Email atau password salah                                                                                                                                |
+| 403 | `forbidden` | Tidak berwenang. Pesan tidak memuat nama model atau grup internal Odoo                                                                                   |
+| 404 | `not_found` | Data tidak ada (atau bukan milik pengguna)                                                                                                               |
+| 409 | `duplicate` | Data kembar (mis. NIM yang sama pada satu booking)                                                                                                       |
 | 409 | `busy` | Banyak peserta mencatat hadir bersamaan dan nomor urut terakhir direbut peserta lain; ulangi permintaan (halaman check-in web mengulang otomatis sekali) |
-| 409 | `slot_conflict` | Dua persetujuan untuk slot yang sama terjadi bersamaan (ditolak oleh constraint database) |
-| 415 | `unsupported_media_type` | Content-Type bukan application/json |
-| 500 | `server_error` | Kesalahan tak terduga (detail ada di log server) |
+| 409 | `slot_conflict` | Dua persetujuan untuk slot yang sama terjadi bersamaan (ditolak oleh constraint database)                                                                |
+| 415 | `unsupported_media_type` | Content-Type bukan application/json                                                                                                                      |
+| 500 | `server_error` | Kesalahan tak terduga (detail ada di log server)                                                                                                         |
 
 Pada error, perubahan yang setengah jalan dibatalkan (atomik): misalnya booking yang gagal
 diajukan tidak meninggalkan draf.

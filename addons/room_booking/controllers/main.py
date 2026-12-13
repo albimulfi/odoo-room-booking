@@ -65,12 +65,12 @@ class RoomBookingApi(http.Controller):
         login = (body.get('login') or '').strip()
         password = body.get('password') or ''
         if not login or not password:
-            raise ApiError('missing_credentials', 'Login dan password wajib diisi.')
+            raise ApiError('missing_credentials', 'Email dan password wajib diisi.')
         db = login_database(request.db)  # `db` dari klien sengaja diabaikan
         try:
             uid = request.session.authenticate(db, login, password)
         except AccessDenied:
-            raise ApiError('invalid_credentials', 'Login atau password salah.', 401)
+            raise ApiError('invalid_credentials', 'Email atau password salah.', 401)
         request.update_env(user=uid)
         return json_ok(self._profile(request.env.user))
 

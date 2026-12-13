@@ -9,7 +9,7 @@
       '<h1>RuangIn</h1>' +
       '<p class="muted">Masuk dengan akun kampus Anda.</p>' +
       '<form id="login-form" novalidate>' +
-      '<label>Email / login<input name="login" autocomplete="username" required></label>' +
+      '<label>Email<input name="login" autocomplete="username" required></label>' +
       '<label>Kata sandi<input name="password" type="password" autocomplete="current-password" required></label>' +
       '<p class="error" id="login-error" role="alert" hidden></p>' +
       '<button class="btn primary" type="submit">Masuk</button>' +
