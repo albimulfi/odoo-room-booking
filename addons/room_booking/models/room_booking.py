@@ -93,6 +93,10 @@ class RoomBooking(models.Model):
     check_in_datetime = fields.Datetime(string='Waktu Check-in', readonly=True, copy=False, tracking=True)
     submitted_datetime = fields.Datetime(string='Waktu Diajukan', readonly=True, copy=False)
     reminder_sent = fields.Boolean(string='Pengingat Terkirim', default=False, copy=False)
+    in_my_queue = fields.Boolean(
+        string='Dalam antrean saya', compute='_compute_in_my_queue',
+        search='_search_in_my_queue',
+        help="Pengajuan yang menunggu keputusan dan berada di bawah wewenang pengguna saat ini.")
     checkin_token = fields.Char(string='Token Check-in QR', copy=False, index=True, readonly=True)
 
     _sql_constraints = [
@@ -439,12 +443,10 @@ class RoomBooking(models.Model):
                 subtype_xmlid='mail.mt_comment')
 
     @api.model
-    def action_open_pending(self):
-        """Antrean Perlu Persetujuan menurut wewenang pengguna saat ini.
+    def _pending_queue_domain(self):
+        """Domain antrean Perlu Persetujuan menurut wewenang pengguna saat ini.
         Admin Fasilitas melihat semua pengajuan; Approver hanya pengajuan pada ruangan yang
         dikelolanya (atau ruangan lama tanpa pengelola) dan bukan miliknya sendiri."""
-        action = self.env['ir.actions.act_window'].sudo()._for_xml_id(
-            'room_booking.room_booking_pending_action')
         user = self.env.user
         domain = [('state', '=', 'submitted')]
         if not user.has_group('room_booking.group_room_booking_manager'):
@@ -453,7 +455,29 @@ class RoomBooking(models.Model):
                 '|', ('room_id.manager_ids', 'in', [user.id]),
                 ('room_id.manager_ids', '=', False),
             ]
-        action['domain'] = domain
+        return domain
+
+    def _compute_in_my_queue(self):
+        queue = self.search([('id', 'in', self.ids)] + self._pending_queue_domain())
+        for rec in self:
+            rec.in_my_queue = rec in queue
+
+    @api.model
+    def _search_in_my_queue(self, operator, value):
+        if operator not in ('=', '!=') or not isinstance(value, bool):
+            raise UserError(_("Operator pencarian tidak didukung untuk antrean persetujuan."))
+        ids = self.search(self._pending_queue_domain()).ids
+        positive = (operator == '=') == value
+        return [('id', 'in' if positive else 'not in', ids)]
+
+    @api.model
+    def action_open_pending(self):
+        """Buka antrean Perlu Persetujuan. Penyaringan menurut wewenang ada di domain tindakan
+        (kolom `in_my_queue`), sehingga tetap berlaku ketika halaman dimuat ulang (alamat URL
+        hanya menyimpan id tindakan, bukan hasil server action)."""
+        action = self.env['ir.actions.act_window'].sudo()._for_xml_id(
+            'room_booking.room_booking_pending_action')
+        action['domain'] = self._pending_queue_domain()
         return action
 
     # ------------------------------------------------------------------

@@ -174,7 +174,7 @@
         <field name="name">Perlu Persetujuan</field>
         <field name="res_model">room.booking</field>
         <field name="view_mode">tree,form,calendar</field>
-        <field name="domain">[('state', '=', 'submitted')]</field>
+        <field name="domain">[('in_my_queue', '=', True)]</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Tidak ada booking yang menunggu persetujuan</p>
         </field>

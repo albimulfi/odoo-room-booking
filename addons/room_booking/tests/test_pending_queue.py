@@ -3,6 +3,7 @@ from datetime import timedelta
 from odoo import fields
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
+from odoo.tools.safe_eval import safe_eval
 
 
 @tagged('post_install', '-at_install')
@@ -80,6 +81,24 @@ class TestPendingQueue(TransactionCase):
     def test_facility_admin_sees_all_submitted(self):
         queue = self._queue(self.admin)
         self.assertEqual(queue, self.b_a | self.b_b | self.b_free | self.b_own)
+
+    def test_static_action_domain_is_filtered_per_user(self):
+        """Setelah halaman dimuat ulang, URL hanya menyimpan id tindakan: domain tindakan
+        statis harus sudah menyaring menurut wewenang (bukan semua pengajuan)."""
+        action = self.env.ref('room_booking.room_booking_pending_action')
+        domain = safe_eval(action.domain)
+        found_a = self.env['room.booking'].with_user(self.pic_a).search(domain) & self.mine
+        self.assertIn(self.b_a, found_a)
+        self.assertNotIn(self.b_b, found_a)
+        self.assertNotIn(self.b_own, found_a)
+        found_admin = self.env['room.booking'].with_user(self.admin).search(domain) & self.mine
+        self.assertEqual(found_admin, self.b_a | self.b_b | self.b_free | self.b_own)
+
+    def test_in_my_queue_negation(self):
+        Booking = self.env['room.booking'].with_user(self.pic_a)
+        rest = Booking.search([('in_my_queue', '=', False)]) & self.mine
+        self.assertIn(self.b_b, rest)
+        self.assertNotIn(self.b_a, rest)
 
     def test_server_action_returns_window_action(self):
         server = self.env.ref('room_booking.room_booking_pending_server_action')
